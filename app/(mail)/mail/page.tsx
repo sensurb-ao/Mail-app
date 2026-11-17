@@ -1,0 +1,21 @@
+import { AccessState } from "@/components/shared/access-state"
+import { UserInbox } from "@/components/mail/user-inbox"
+import { getUserMailboxContext } from "@/lib/server-auth"
+
+export default async function MailPage() {
+  const context = await getUserMailboxContext()
+  if ("error" in context) return <AccessState title="Mailbox access unavailable" message={context.error ?? "Mailbox access is unavailable."} />
+
+  return (
+    <UserInbox
+      identity={{
+        userId: context.user.id,
+        organizationId: context.organizationId,
+        fullName: context.fullName,
+        email: context.email,
+        organizationName: context.organizationName,
+      }}
+      mailbox={context.mailbox}
+    />
+  )
+}

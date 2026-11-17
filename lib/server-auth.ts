@@ -1,0 +1,91 @@
+import { cache } from "react"
+import type { User } from "@supabase/supabase-js"
+import { createClient } from "@/lib/supabase/server"
+
+type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
+
+type OrganizationMembership = {
+  id: string
+  organization_id: string
+  user_id: string
+  full_name: string
+  personal_email: string
+  role: string
+  status: string
+  organizations: { name: string } | { name: string }[] | null
+}
+
+type WorkspaceContext = {
+  supabase: SupabaseServerClient
+  user: User | null
+  membership: OrganizationMembership | null
+  error: string | null
+  status?: 503
+}
+
+export const getWorkspaceContext = cache(async (): Promise<WorkspaceContext> => {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { supabase, user: null, membership: null, error: null }
+
+  const { data: memberships, error } = await supabase
+    .from("organization_members")
+    .select("id,organization_id,user_id,full_name,personal_email,role,status,organizations(name)")
+    .eq("user_id", user.id)
+    .eq("status", "active")
+    .limit(1)
+
+  if (error) return { supabase, user, membership: null, error: "Workspace access could not be verified.", status: 503 }
+  return { supabase, user, membership: (memberships?.[0] as OrganizationMembership | undefined) ?? null, error: null }
+})
+
+function getOrganizationName(membership: OrganizationMembership) {
+  const organization = Array.isArray(membership.organizations) ? membership.organizations[0] : membership.organizations
+  return organization?.name ?? "Workspace"
+}
+
+export async function getAdminContext() {
+  const context = await getWorkspaceContext()
+  if (context.error) return { error: context.error, status: context.status ?? 503 }
+  if (!context.user) return { error: "Authentication required", status: 401 as const }
+  if (!context.membership || context.membership.role !== "admin") return { error: "Administrator access required", status: 403 as const }
+
+  return {
+    supabase: context.supabase,
+    user: context.user,
+    organizationId: context.membership.organization_id,
+    fullName: context.membership.full_name,
+    email: context.membership.personal_email,
+    organizationName: getOrganizationName(context.membership),
+  }
+}
+
+export async function getUserMailboxContext(requestedMailboxId?: string) {
+  const context = await getWorkspaceContext()
+  if (context.error) return { error: context.error, status: context.status ?? 503 }
+  if (!context.user) return { error: "Authentication required", status: 401 as const }
+  if (!context.membership || context.membership.role !== "user") return { error: "Mailbox access denied.", status: 403 as const }
+
+  const { data: mailbox, error } = await context.supabase
+    .from("mailboxes")
+    .select("id,organization_id,email,display_name,domain_id,status")
+    .eq("organization_id", context.membership.organization_id)
+    .eq("assigned_user_id", context.user.id)
+    .eq("status", "active")
+    .limit(1)
+    .maybeSingle()
+
+  if (error) return { error: "Mailbox access could not be verified.", status: 503 as const }
+  if (!mailbox) return { error: "Mailbox not assigned", status: 404 as const }
+  if (requestedMailboxId && requestedMailboxId !== mailbox.id) return { error: "Mailbox access denied.", status: 403 as const }
+
+  return {
+    supabase: context.supabase,
+    user: context.user,
+    organizationId: context.membership.organization_id,
+    fullName: context.membership.full_name,
+    email: context.membership.personal_email,
+    organizationName: getOrganizationName(context.membership),
+    mailbox,
+  }
+}
