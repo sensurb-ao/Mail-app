@@ -78,7 +78,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ me
     const status = action === "suspend" ? "suspended" : "active"
     const { error } = await admin.from("organization_members").update({ status }).eq("id", member.id).eq("organization_id", context.organizationId)
     if (error) return NextResponse.json({ error: "Could not update member access." }, { status: 500 })
-    await admin.from("audit_logs").insert({ organization_id: context.organizationId, actor_user_id: context.user.id, action: `member.${action}ed`, resource_type: "organization_member", resource_id: member.id })
+    await admin.from("audit_logs").insert({ organization_id: context.organizationId, actor_user_id: context.user.id, action: action === "suspend" ? "member.suspended" : "member.restored", resource_type: "organization_member", resource_id: member.id })
     return NextResponse.json({ ok: true, status })
   }
 

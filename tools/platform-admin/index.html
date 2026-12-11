@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin da plataforma</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f5; color: #18181b; }
+    main { max-width: 560px; margin: 48px auto; padding: 0 16px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    p.hint { margin: 0 0 24px; color: #71717a; font-size: 14px; }
+    section { background: #fff; border: 1px solid #e4e4e7; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    h2 { font-size: 15px; margin: 0 0 16px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input { width: 100%; padding: 9px 10px; border: 1px solid #d4d4d8; border-radius: 6px; font-size: 14px; margin-bottom: 14px; }
+    button { padding: 9px 14px; border: 0; border-radius: 6px; background: #18181b; color: #fff; font-size: 14px; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    button.link { background: none; color: #dc2626; padding: 0; font-size: 13px; }
+    .status { margin-top: 14px; font-size: 14px; }
+    .status.ok { color: #15803d; }
+    .status.error { color: #dc2626; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #f4f4f5; font-size: 14px; }
+    li:first-child { border-top: 0; }
+    small { color: #71717a; display: block; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Admin da plataforma</h1>
+    <p class="hint">Cria um usuário no Supabase Auth (já confirmado) e registra-o em <code>platform_admins</code>. Se o e-mail já existir, o usuário é apenas promovido.</p>
+
+    <section>
+      <h2>Novo admin</h2>
+      <form id="form">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" required autocomplete="off">
+        <label for="password">Senha (mín. 8 caracteres; ignorada se o usuário já existir)</label>
+        <input id="password" type="password" minlength="8" autocomplete="new-password">
+        <button id="submit" type="submit">Cadastrar admin</button>
+        <div id="status" class="status"></div>
+      </form>
+    </section>
+
+    <section>
+      <h2>Admins atuais</h2>
+      <ul id="admins"><li>Carregando…</li></ul>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("form")
+    const statusEl = document.getElementById("status")
+    const list = document.getElementById("admins")
+
+    function setStatus(message, kind) {
+      statusEl.textContent = message
+      statusEl.className = "status " + (kind || "")
+    }
+
+    async function api(method, body) {
+      const response = await fetch("/api/admins", {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "Erro inesperado")
+      return data
+    }
+
+    function showMessage(text) {
+      list.innerHTML = ""
+      const item = document.createElement("li")
+      item.textContent = text
+      list.appendChild(item)
+    }
+
+    async function loadAdmins() {
+      try {
+        const { admins } = await api("GET")
+        if (!admins.length) return showMessage("Nenhum admin cadastrado.")
+        list.innerHTML = ""
+        for (const admin of admins) {
+          const item = document.createElement("li")
+          const info = document.createElement("div")
+          info.textContent = admin.email
+          const meta = document.createElement("small")
+          meta.textContent = admin.userId + " · " + new Date(admin.createdAt).toLocaleString()
+          info.appendChild(meta)
+          const remove = document.createElement("button")
+          remove.className = "link"
+          remove.textContent = "Remover"
+          remove.onclick = async () => {
+            if (!confirm("Remover o acesso de admin de " + admin.email + "? O usuário continua existindo.")) return
+            try { await api("DELETE", { userId: admin.userId }); loadAdmins() } catch (error) { alert(error.message) }
+          }
+          item.append(info, remove)
+          list.appendChild(item)
+        }
+      } catch (error) {
+        showMessage("Erro: " + error.message)
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault()
+      const button = document.getElementById("submit")
+      button.disabled = true
+      setStatus("Cadastrando…")
+      try {
+        const result = await api("POST", {
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value,
+        })
+        setStatus((result.created ? "Usuário criado e registrado" : "Usuário existente promovido") + " como admin: " + result.email, "ok")
+        form.reset()
+        loadAdmins()
+      } catch (error) {
+        setStatus(error.message, "error")
+      } finally {
+        button.disabled = false
+      }
+    })
+
+    loadAdmins()
+  </script>
+</body>
+</html>

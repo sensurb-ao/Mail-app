@@ -1,7 +1,8 @@
 export type AdminAttentionInput = {
-  domains: Array<{ status: string; mx_status: string }>
-  mailboxes: Array<{ assigned_user_id: string | null }>
+  domain: { status: string; mx_status: string } | null
+  mailboxes: Array<{ id: string; assigned_user_id: string | null }>
   members: Array<{ status: string }>
+  invitations: Array<{ mailbox_id: string | null }>
   inboundConfigured: boolean
 }
 
@@ -20,13 +21,19 @@ export type AttentionItem = {
 export function getAdminAttention(input: AdminAttentionInput): AttentionItem[] {
   const items: AttentionItem[] = []
 
-  const pendingDomains = input.domains.filter((domain) => domain.status !== "verified" || domain.mx_status !== "verified").length
-  if (pendingDomains) {
+  if (!input.domain || input.domain.status !== "verified") {
     items.push({
-      id: "domains",
-      title: "Verificação de domínio pendente",
-      detail: `${pendingDomains} domínio${pendingDomains === 1 ? "" : "s"} ainda precisa${pendingDomains === 1 ? "" : "m"} de verificação DNS antes de receber correio.`,
-      section: "Domínios",
+      id: "domain",
+      title: "Domínio de e-mail indisponível",
+      detail: "O domínio da plataforma ainda não está pronto para enviar. Contacte o suporte da plataforma.",
+      section: "Definições",
+    })
+  } else if (input.domain.mx_status !== "verified") {
+    items.push({
+      id: "domain",
+      title: "Recepção de correio em pausa",
+      detail: "O registo MX do domínio da plataforma ainda não está verificado no Resend.",
+      section: "Definições",
     })
   }
 
@@ -45,17 +52,18 @@ export function getAdminAttention(input: AdminAttentionInput): AttentionItem[] {
       id: "members",
       title: "Contas suspensas",
       detail: `${suspendedMembers} conta${suspendedMembers === 1 ? "" : "s"} ${suspendedMembers === 1 ? "está inactiva e precisa" : "estão inactivas e precisam"} de revisão.`,
-      section: "Utilizadores",
+      section: "Pessoas",
     })
   }
 
-  const unassignedMailboxes = input.mailboxes.filter((mailbox) => !mailbox.assigned_user_id).length
+  const reserved = new Set(input.invitations.map((invitation) => invitation.mailbox_id).filter(Boolean))
+  const unassignedMailboxes = input.mailboxes.filter((mailbox) => !mailbox.assigned_user_id && !reserved.has(mailbox.id)).length
   if (unassignedMailboxes) {
     items.push({
       id: "mailboxes",
-      title: "Caixas não atribuídas",
-      detail: `${unassignedMailboxes} endereço${unassignedMailboxes === 1 ? "" : "s"} pode${unassignedMailboxes === 1 ? "" : "m"} ser atribuído a um utilizador.`,
-      section: "Endereços de e-mail",
+      title: "Endereços sem dono",
+      detail: `${unassignedMailboxes} endereço${unassignedMailboxes === 1 ? "" : "s"} pode${unassignedMailboxes === 1 ? "" : "m"} ser atribuído${unassignedMailboxes === 1 ? "" : "s"} a uma pessoa.`,
+      section: "Endereços",
     })
   }
 

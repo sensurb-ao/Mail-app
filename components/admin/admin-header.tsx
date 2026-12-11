@@ -1,4 +1,5 @@
-import type { AdminIdentity } from "./admin-workspace"
+import { LogOut } from "lucide-react"
+import { initials, type AdminIdentity } from "./admin-types"
 
 export function AdminHeader({ identity, onSignOut }: { identity: AdminIdentity; onSignOut: () => void }) {
   return (
@@ -10,9 +11,9 @@ export function AdminHeader({ identity, onSignOut }: { identity: AdminIdentity; 
       </div>
       <div className="org-switcher"><span className="org-dot" aria-hidden="true" />{identity.organizationName}</div>
       <div className="platform-user">
-        <span className="user-avatar">{identity.fullName.slice(0, 1).toUpperCase()}</span>
-        <span>{identity.fullName}</span>
-        <button type="button" className="quiet-button" onClick={onSignOut}>Terminar sessão</button>
+        <span className="user-avatar">{initials(identity.fullName)}</span>
+        <span className="user-meta"><strong>{identity.fullName}</strong><small>{identity.email}</small></span>
+        <button type="button" className="quiet-button" onClick={onSignOut} aria-label="Terminar sessão" title="Terminar sessão"><LogOut aria-hidden="true" /><span>Sair</span></button>
       </div>
     </header>
   )
