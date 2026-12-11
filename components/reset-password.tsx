@@ -15,7 +15,7 @@ export function ResetPassword() {
     const password = String(form.get("password") || "")
     const confirmation = String(form.get("confirmation") || "")
     if (password.length < 12 || password !== confirmation) {
-      setError(password.length < 12 ? "Use at least 12 characters." : "Passwords do not match.")
+      setError(password.length < 12 ? "Utilize pelo menos 12 caracteres." : "As palavras-passe não coincidem.")
       return
     }
     setPending(true)
@@ -23,12 +23,12 @@ export function ResetPassword() {
     const { error: updateError } = await createClient().auth.updateUser({ password })
     setPending(false)
     if (updateError) {
-      setError("The secure reset link is invalid or expired. Request a new one from your administrator.")
+      setError("A ligação segura de reposição é inválida ou expirou. Peça uma nova ao seu administrador.")
       return
     }
     router.push("/")
     router.refresh()
   }
 
-  return <main className="platform-login"><section className="login-card" aria-labelledby="reset-title"><div className="brand-mark" aria-hidden="true">M</div><p className="eyebrow">ACCOUNT SECURITY</p><h1 id="reset-title">Set a new password</h1><p className="login-subtitle">Choose a strong password to regain access to your mailbox.</p><form className="platform-form" onSubmit={submit}><label htmlFor="reset-password">New password</label><input id="reset-password" name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" required /><label htmlFor="reset-confirmation">Confirm password</label><input id="reset-confirmation" name="confirmation" type="password" minLength={12} maxLength={128} autoComplete="new-password" required />{error && <p className="form-error" role="alert">{error}</p>}<button className="primary-action" disabled={pending}>{pending ? "Updating…" : "Update password"}</button></form></section></main>
+  return <main className="platform-login"><section className="login-card" aria-labelledby="reset-title"><img className="brand-mark" src="/pinpoint-icon.png" alt="Pinpoint" width={36} height={36} /><p className="eyebrow">SEGURANÇA DA CONTA</p><h1 id="reset-title">Defina uma nova palavra-passe</h1><p className="login-subtitle">Escolha uma palavra-passe forte para recuperar o acesso à sua caixa de e-mail.</p><form className="platform-form" onSubmit={submit}><label htmlFor="reset-password">Nova palavra-passe</label><input id="reset-password" name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" required /><label htmlFor="reset-confirmation">Confirmar palavra-passe</label><input id="reset-confirmation" name="confirmation" type="password" minLength={12} maxLength={128} autoComplete="new-password" required />{error && <p className="form-error" role="alert">{error}</p>}<button className="primary-action" disabled={pending}>{pending ? "A actualizar…" : "Actualizar palavra-passe"}</button></form></section></main>
 }

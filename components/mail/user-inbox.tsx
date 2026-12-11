@@ -64,13 +64,13 @@ export function UserInbox({ identity, mailbox }: { identity: InboxIdentity; mail
     try {
       const response = await fetch("/api/mail/send", { method: "POST", body: form })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Message could not be sent.")
+      if (!response.ok) throw new Error(result.error || "Não foi possível enviar a mensagem.")
       setComposeOpen(false)
       setComposer({})
-      setNotice("Message sent.")
+      setNotice("Mensagem enviada.")
       await mutate()
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : "Message could not be sent.")
+      setNotice(cause instanceof Error ? cause.message : "Não foi possível enviar a mensagem.")
     } finally {
       setBusy(false)
     }
@@ -86,12 +86,12 @@ export function UserInbox({ identity, mailbox }: { identity: InboxIdentity; mail
     try {
       const response = await fetch("/api/mail/drafts", { method: "POST", body: form })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Draft could not be saved.")
+      if (!response.ok) throw new Error(result.error || "Não foi possível guardar o rascunho.")
       setComposer({ ...composer, emailId: result.id })
-      setNotice("Draft saved.")
+      setNotice("Rascunho guardado.")
       await mutate()
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : "Draft could not be saved.")
+      setNotice(cause instanceof Error ? cause.message : "Não foi possível guardar o rascunho.")
     } finally {
       setBusy(false)
     }
@@ -109,7 +109,7 @@ export function UserInbox({ identity, mailbox }: { identity: InboxIdentity; mail
   async function toggleStar(email: Email) {
     const next = !email.is_starred
     const { error: updateError } = await client.from("emails").update({ is_starred: next }).eq("id", email.id)
-    if (updateError) { setNotice("The message could not be updated."); return }
+    if (updateError) { setNotice("Não foi possível actualizar a mensagem."); return }
     await mutate()
     if (selected?.id === email.id) setSelected({ ...email, is_starred: next })
   }
@@ -119,9 +119,9 @@ export function UserInbox({ identity, mailbox }: { identity: InboxIdentity; mail
     const folder = folders.find((item) => item.kind === kind)
     if (!folder) return
     const { error: updateError } = await client.from("emails").update({ folder_id: folder.id }).eq("id", selected.id)
-    if (updateError) { setNotice("The message could not be moved."); return }
+    if (updateError) { setNotice("Não foi possível mover a mensagem."); return }
     setSelected(null)
-    setNotice(`Message moved to ${kind}.`)
+    setNotice(`Mensagem movida para ${ {archive:"arquivo",spam:"spam",trash:"lixo"}[kind] || kind }.`)
     await mutate()
   }
 
@@ -130,8 +130,8 @@ export function UserInbox({ identity, mailbox }: { identity: InboxIdentity; mail
     router.refresh()
   }
 
-  const displayBody = selected?.body_text || selected?.body_html?.replace(/<[^>]*>/g, " ") || "This message has no text body."
-  const folderName = currentFolder?.name || "Inbox"
+  const displayBody = selected?.body_text || selected?.body_html?.replace(/<[^>]*>/g, " ") || "Esta mensagem não tem conteúdo de texto."
+  const folderName = currentFolder?.name || "Entrada"
   const unreadCount = emails.filter((email) => !email.is_read).length
 
   return (
@@ -147,8 +147,8 @@ export function UserInbox({ identity, mailbox }: { identity: InboxIdentity; mail
       onFolderChange={(id) => { setFolderId(id); setSelected(null) }}
     >
       <div className="inbox-toolbar">
-        <div><p className="eyebrow">YOUR MAILBOX</p><h1>{folderName}</h1></div>
-        <label className="search-box"><Search aria-hidden="true" /><span className="sr-only">Search messages</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search messages" /></label>
+        <div><p className="eyebrow">A SUA CAIXA DE E-MAIL</p><h1>{folderName}</h1></div>
+        <label className="search-box"><Search aria-hidden="true" /><span className="sr-only">Pesquisar mensagens</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pesquisar mensagens" /></label>
       </div>
       {notice && <p className="inline-notice" role="status">{notice}</p>}
       <div className={`message-columns ${selected ? "has-selected" : ""}`}>

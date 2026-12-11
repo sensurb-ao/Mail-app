@@ -4,7 +4,7 @@ import { getAdminContext } from "@/lib/server-auth"
 
 export default async function AdminPage() {
   const context = await getAdminContext()
-  if ("error" in context) return <AccessState title="Administrator access required" message={context.error ?? "Administrator access is required."} />
+  if ("error" in context) return <AccessState title="Acesso de administrador necessário" message={context.error ?? "É necessário acesso de administrador."} />
 
   return (
     <AdminWorkspace

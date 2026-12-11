@@ -14,23 +14,23 @@ export function MessageList({ emails, selectedId, isLoading, error, folderName, 
 }) {
   return (
     <div className="message-list" aria-label={`${folderName} messages`}>
-      {isLoading && <p className="empty-row">Loading messages…</p>}
-      {error && <p className="inline-error" role="alert">Messages could not be loaded.</p>}
+      {isLoading && <p className="empty-row">A carregar mensagens…</p>}
+      {error && <p className="inline-error" role="alert">Não foi possível carregar as mensagens.</p>}
       {!isLoading && !error && emails.map((email) => (
         <article key={email.id} className={`message-row ${selectedId === email.id ? "selected" : ""} ${email.is_read ? "read" : "unread"}`}>
-          {!email.is_read && <span className="unread-marker" aria-label="Unread" />}
-          <button type="button" className="message-open-button" onClick={() => onSelect(email)} aria-label={`Open message ${email.subject || "(no subject)"}`}>
-            <span className="message-sender">{email.direction === "outgoing" ? `To: ${email.recipients?.[0] || "recipient"}` : email.sender_email}</span>
-            <strong>{email.subject || "(no subject)"}</strong>
-            <span className="message-preview">{email.body_text?.slice(0, 100) || "No preview available"}</span>
+          {!email.is_read && <span className="unread-marker" aria-label="Não lida" />}
+          <button type="button" className="message-open-button" onClick={() => onSelect(email)} aria-label={`Abrir mensagem ${email.subject || "(sem assunto)"}`}>
+            <span className="message-sender">{email.direction === "outgoing" ? `Para: ${email.recipients?.[0] || "recipient"}` : email.sender_email}</span>
+            <strong>{email.subject || "(sem assunto)"}</strong>
+            <span className="message-preview">{email.body_text?.slice(0, 100) || "Sem pré-visualização disponível"}</span>
             <LocalTime value={email.created_at} format="date" />
           </button>
-          <button type="button" className={`star-button ${email.is_starred ? "starred" : ""}`} aria-label={email.is_starred ? "Remove star" : "Star message"} onClick={() => onToggleStar(email)}>
+          <button type="button" className={`star-button ${email.is_starred ? "starred" : ""}`} aria-label={email.is_starred ? "Remover estrela" : "Destacar mensagem"} onClick={() => onToggleStar(email)}>
             <Star aria-hidden="true" fill={email.is_starred ? "currentColor" : "none"} />
           </button>
         </article>
       ))}
-      {!isLoading && !error && !emails.length && <div className="inbox-empty"><Inbox aria-hidden="true" /><strong>No messages here</strong><p>Messages delivered to {mailboxEmail} will appear in this folder.</p></div>}
+      {!isLoading && !error && !emails.length && <div className="inbox-empty"><Inbox aria-hidden="true" /><strong>Sem mensagens aqui</strong><p>As mensagens entregues em {mailboxEmail} aparecerão nesta pasta.</p></div>}
     </div>
   )
 }

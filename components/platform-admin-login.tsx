@@ -18,7 +18,7 @@ export function PlatformAdminLogin() {
     const { error: authError } = await createClient().auth.signInWithPassword({ email, password })
     setPending(false)
     if (authError) {
-      setError("Invalid system administrator credentials.")
+      setError("Credenciais de administrador do sistema inválidas.")
       return
     }
     router.push("/platform/setup")
@@ -28,19 +28,19 @@ export function PlatformAdminLogin() {
   return (
     <main className="platform-login">
       <section className="login-card" aria-labelledby="platform-login-title">
-        <div className="brand-mark" aria-hidden="true">M</div>
-        <p className="eyebrow">RESTRICTED ACCESS</p>
-        <h1 id="platform-login-title">Platform provisioning</h1>
-        <p className="login-subtitle">Private area for the platform super administrator. Organization and mailbox management happens inside each organization.</p>
+        <img className="brand-mark" src="/pinpoint-icon.png" alt="Pinpoint" width={36} height={36} />
+        <p className="eyebrow">ACESSO RESTRITO</p>
+        <h1 id="platform-login-title">Provisionamento da plataforma</h1>
+        <p className="login-subtitle">Área privada do super administrador da plataforma. A gestão de organizações e caixas de e-mail acontece dentro de cada organização.</p>
         <form className="platform-form" onSubmit={submit}>
-          <label htmlFor="platform-login-email">Email</label>
+          <label htmlFor="platform-login-email">E-mail</label>
           <input id="platform-login-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
-          <label htmlFor="platform-login-password">Password</label>
+          <label htmlFor="platform-login-password">Palavra-passe</label>
           <input id="platform-login-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
           {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="primary-action" type="submit" disabled={pending}>{pending ? "Signing in…" : "Sign in as superadmin"}</button>
+          <button className="primary-action" type="submit" disabled={pending}>{pending ? "A entrar…" : "Entrar como super admin"}</button>
         </form>
-        <p className="login-footnote">Access is limited to separately provisioned platform administrator accounts.</p>
+        <p className="login-footnote">O acesso é limitado a contas de administrador da plataforma provisionadas separadamente.</p>
       </section>
     </main>
   )

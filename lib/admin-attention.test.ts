@@ -22,7 +22,8 @@ describe("getAdminAttention", () => {
     })
 
     expect(items.map((item) => item.id)).toEqual(["domains", "members", "mailboxes"])
-    expect(items[0].detail).toContain("1 domain still needs")
+    expect(items[0].section).toBe("Domínios")
+    expect(items[0].detail).toContain("1 domínio")
   })
 
   it("includes inbound setup when the webhook is missing", () => {

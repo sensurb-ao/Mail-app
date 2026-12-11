@@ -43,7 +43,7 @@ export const getWorkspaceContext = cache(async (): Promise<WorkspaceContext> => 
     .order("created_at", { ascending: true })
     .limit(1)
 
-  if (error) return { supabase, user, membership: null, error: "Workspace access could not be verified.", status: 503 }
+  if (error) return { supabase, user, membership: null, error: "Não foi possível verificar o acesso ao espaço de trabalho.", status: 503 }
   return { supabase, user, membership: (memberships?.[0] as OrganizationMembership | undefined) ?? null, error: null }
 })
 
@@ -54,32 +54,32 @@ export async function getPlatformAdminStatus(userId: string) {
     .eq("user_id", userId)
     .maybeSingle()
 
-  if (error) return { isPlatformAdmin: false, error: "Platform administrator access could not be verified." }
+  if (error) return { isPlatformAdmin: false, error: "Não foi possível verificar o acesso de administrador da plataforma." }
   return { isPlatformAdmin: Boolean(data), error: null }
 }
 
 export async function getPlatformAdminContext(): Promise<PlatformAdminContext> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { ok: false, error: "Authentication required", status: 401 }
+  if (!user) return { ok: false, error: "Autenticação necessária", status: 401 }
 
   const status = await getPlatformAdminStatus(user.id)
   if (status.error) return { ok: false, error: status.error, status: 503 }
-  if (!status.isPlatformAdmin) return { ok: false, error: "Platform superadmin access required", status: 403 }
+  if (!status.isPlatformAdmin) return { ok: false, error: "É necessário acesso de super admin da plataforma", status: 403 }
 
   return { ok: true, supabase, user }
 }
 
 function getOrganizationName(membership: OrganizationMembership) {
   const organization = Array.isArray(membership.organizations) ? membership.organizations[0] : membership.organizations
-  return organization?.name ?? "Workspace"
+  return organization?.name ?? "Espaço de trabalho"
 }
 
 export async function getAdminContext() {
   const context = await getWorkspaceContext()
   if (context.error) return { error: context.error, status: context.status ?? 503 }
-  if (!context.user) return { error: "Authentication required", status: 401 as const }
-  if (!context.membership || context.membership.role !== "admin") return { error: "Administrator access required", status: 403 as const }
+  if (!context.user) return { error: "Autenticação necessária", status: 401 as const }
+  if (!context.membership || context.membership.role !== "admin") return { error: "É necessário acesso de administrador", status: 403 as const }
 
   return {
     supabase: context.supabase,
@@ -94,8 +94,8 @@ export async function getAdminContext() {
 export async function getUserMailboxContext(requestedMailboxId?: string) {
   const context = await getWorkspaceContext()
   if (context.error) return { error: context.error, status: context.status ?? 503 }
-  if (!context.user) return { error: "Authentication required", status: 401 as const }
-  if (!context.membership || context.membership.role !== "user") return { error: "Mailbox access denied.", status: 403 as const }
+  if (!context.user) return { error: "Autenticação necessária", status: 401 as const }
+  if (!context.membership || context.membership.role !== "user") return { error: "Acesso à caixa de e-mail negado.", status: 403 as const }
 
   const { data: mailbox, error } = await context.supabase
     .from("mailboxes")
@@ -106,9 +106,9 @@ export async function getUserMailboxContext(requestedMailboxId?: string) {
     .limit(1)
     .maybeSingle()
 
-  if (error) return { error: "Mailbox access could not be verified.", status: 503 as const }
-  if (!mailbox) return { error: "Mailbox not assigned", status: 404 as const }
-  if (requestedMailboxId && requestedMailboxId !== mailbox.id) return { error: "Mailbox access denied.", status: 403 as const }
+  if (error) return { error: "Não foi possível verificar o acesso à caixa de e-mail.", status: 503 as const }
+  if (!mailbox) return { error: "Caixa de e-mail não atribuída", status: 404 as const }
+  if (requestedMailboxId && requestedMailboxId !== mailbox.id) return { error: "Acesso à caixa de e-mail negado.", status: 403 as const }
 
   return {
     supabase: context.supabase,

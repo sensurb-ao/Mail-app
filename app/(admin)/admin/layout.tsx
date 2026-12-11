@@ -5,14 +5,14 @@ import { getPlatformAdminStatus, getWorkspaceContext } from "@/lib/server-auth"
 export default async function AdminRouteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const context = await getWorkspaceContext()
   if (!context.user) redirect("/")
-  if (context.error) return <AccessState title="Workspace unavailable" message={context.error} />
+  if (context.error) return <AccessState title="Espaço de trabalho indisponível" message={context.error} />
   const platformAdmin = await getPlatformAdminStatus(context.user.id)
-  if (platformAdmin.error) return <AccessState title="Platform access unavailable" message={platformAdmin.error} />
+  if (platformAdmin.error) return <AccessState title="Acesso à plataforma indisponível" message={platformAdmin.error} />
   if (platformAdmin.isPlatformAdmin) redirect("/platform/setup")
-  if (!context.membership) return <AccessState title="Workspace access pending" message="Your account is not assigned to an organization. Contact your organization administrator." />
+  if (!context.membership) return <AccessState title="Acesso ao espaço de trabalho pendente" message="A sua conta não está associada a uma organização. Contacte o administrador da sua organização." />
   if (context.membership.role !== "admin") {
     if (context.membership.role === "user") redirect("/mail")
-    return <AccessState title="Access denied" message="This account does not have administrator access." />
+    return <AccessState title="Acesso negado" message="Esta conta não tem acesso de administrador." />
   }
   return children
 }

@@ -8,7 +8,7 @@ export default async function PlatformAdminLoginPage() {
   if (!context.ok) {
     if (context.status === 401) return <PlatformAdminLogin />
     if (context.status === 403) redirect("/")
-    return <AccessState title="Platform access unavailable" message={context.error} />
+    return <AccessState title="Acesso à plataforma indisponível" message={context.error} />
   }
   redirect("/platform/setup")
 }

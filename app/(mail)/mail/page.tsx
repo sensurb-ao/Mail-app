@@ -4,7 +4,7 @@ import { getUserMailboxContext } from "@/lib/server-auth"
 
 export default async function MailPage() {
   const context = await getUserMailboxContext()
-  if ("error" in context) return <AccessState title="Mailbox access unavailable" message={context.error ?? "Mailbox access is unavailable."} />
+  if ("error" in context) return <AccessState title="Acesso à caixa de e-mail indisponível" message={context.error ?? "O acesso à caixa de e-mail não está disponível."} />
 
   return (
     <UserInbox

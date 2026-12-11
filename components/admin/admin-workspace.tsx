@@ -30,17 +30,17 @@ export type AdminOverview = {
 const fetcher = async (url: string) => {
   const response = await fetch(url, { cache: "no-store" })
   const data = await response.json()
-  if (!response.ok) throw new Error(data.error || "Could not load organization data.")
+  if (!response.ok) throw new Error(data.error || "Não foi possível carregar os dados da organização.")
   return data as AdminOverview
 }
 
 const sectionCopy: Record<AdminSection, { eyebrow: string; description: string }> = {
-  Overview: { eyebrow: "ORGANIZATION OVERVIEW", description: "A single view of the state of your organization. Message content is never included." },
-  Domains: { eyebrow: "ORGANIZATION / DELIVERY", description: "Connect domains and keep their DNS records verified." },
-  "Email Addresses": { eyebrow: "ORGANIZATION / ADDRESSES", description: "Create organizational addresses and see who they are assigned to." },
-  Users: { eyebrow: "ORGANIZATION / PEOPLE", description: "Invite people, assign mailboxes and manage access." },
-  Activity: { eyebrow: "ORGANIZATION / ACTIVITY", description: "Administrative events recorded for this organization." },
-  Settings: { eyebrow: "ORGANIZATION / SETTINGS", description: "Manage the details of your organization." },
+  "Visão geral": { eyebrow: "VISÃO GERAL DA ORGANIZAÇÃO", description: "Uma visão única do estado da sua organização. O conteúdo das mensagens nunca é incluído." },
+  "Domínios": { eyebrow: "ORGANIZAÇÃO / ENTREGA", description: "Ligue domínios e mantenha os registos DNS verificados." },
+  "Endereços de e-mail": { eyebrow: "ORGANIZAÇÃO / ENDEREÇOS", description: "Crie endereços organizacionais e veja a quem estão atribuídos." },
+  "Utilizadores": { eyebrow: "ORGANIZAÇÃO / PESSOAS", description: "Convide pessoas, atribua caixas de e-mail e gere acessos." },
+  "Actividade": { eyebrow: "ORGANIZAÇÃO / ACTIVIDADE", description: "Eventos administrativos registados para esta organização." },
+  "Definições": { eyebrow: "ORGANIZAÇÃO / DEFINIÇÕES", description: "Gerir os detalhes da sua organização." },
 }
 
 export function AdminWorkspace({ identity }: { identity: AdminIdentity }) {
@@ -49,7 +49,7 @@ export function AdminWorkspace({ identity }: { identity: AdminIdentity }) {
     revalidateOnFocus: true,
     revalidateOnReconnect: true,
   })
-  const [section, setSection] = useState<AdminSection>("Overview")
+  const [section, setSection] = useState<AdminSection>("Visão geral")
   const [notice, setNotice] = useState("")
   const [busy, setBusy] = useState(false)
 
@@ -66,13 +66,13 @@ export function AdminWorkspace({ identity }: { identity: AdminIdentity }) {
         body: JSON.stringify(payload),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Request failed.")
-      setNotice("Saved successfully.")
+      if (!response.ok) throw new Error(result.error || "O pedido falhou.")
+      setNotice("Guardado com sucesso.")
       formElement.reset()
       await mutate()
       if (endpoint.endsWith("/settings")) router.refresh()
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : "Request failed.")
+      setNotice(cause instanceof Error ? cause.message : "O pedido falhou.")
     } finally {
       setBusy(false)
     }
@@ -84,11 +84,11 @@ export function AdminWorkspace({ identity }: { identity: AdminIdentity }) {
     try {
       const response = await fetch(`/api/admin/domains/${id}/verify`, { method: "POST" })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Verification check failed.")
-      setNotice("DNS status updated.")
+      if (!response.ok) throw new Error(result.error || "A verificação de DNS falhou.")
+      setNotice("Estado de DNS actualizado.")
       await mutate()
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : "Verification check failed.")
+      setNotice(cause instanceof Error ? cause.message : "A verificação de DNS falhou.")
     } finally {
       setBusy(false)
     }
@@ -109,11 +109,11 @@ export function AdminWorkspace({ identity }: { identity: AdminIdentity }) {
         body: JSON.stringify({ action }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Member action failed.")
-      setNotice(action === "reset" ? "A reset link was sent to the member's personal email." : "Member access updated.")
+      if (!response.ok) throw new Error(result.error || "A acção sobre o membro falhou.")
+      setNotice(action === "reset" ? "Foi enviada uma ligação de redefinição para o e-mail pessoal do membro." : "Acesso do membro actualizado.")
       await mutate()
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : "Member action failed.")
+      setNotice(cause instanceof Error ? cause.message : "A acção sobre o membro falhou.")
     } finally {
       setBusy(false)
     }
@@ -131,17 +131,17 @@ export function AdminWorkspace({ identity }: { identity: AdminIdentity }) {
         body: JSON.stringify({ ...payload, action: "update" }),
       })
       const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Member update failed.")
-      setNotice(result.emailChanged ? "Member updated. The new email may need confirmation." : "Member details updated.")
+      if (!response.ok) throw new Error(result.error || "A actualização do membro falhou.")
+      setNotice(result.emailChanged ? "Membro actualizado. O novo e-mail poderá precisar de confirmação." : "Dados do membro actualizados.")
       await mutate()
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : "Member update failed.")
+      setNotice(cause instanceof Error ? cause.message : "A actualização do membro falhou.")
     } finally {
       setBusy(false)
     }
   }
 
-  const heading = section === "Overview" ? identity.organizationName : section
+  const heading = section === "Visão geral" ? identity.organizationName : section
   const copy = sectionCopy[section]
 
   return (
@@ -155,31 +155,31 @@ export function AdminWorkspace({ identity }: { identity: AdminIdentity }) {
       </div>
       {notice && <p className="inline-notice" role="status">{notice}</p>}
       {error && <p className="inline-error" role="alert">{error.message}</p>}
-      {isLoading && <p className="muted">Loading organization data…</p>}
+      {isLoading && <p className="muted">A carregar dados da organização…</p>}
 
-      {data && section === "Overview" && <Overview data={data} identity={identity} onNavigate={setSection} />}
+      {data && section === "Visão geral" && <Overview data={data} identity={identity} onNavigate={setSection} />}
 
-      {data && section === "Domains" && (
+      {data && section === "Domínios" && (
         <section className="panel">
-          <div className="panel-head"><div><h2>Organization domains</h2><p>DNS records are reported by the delivery provider and refreshed on request.</p></div></div>
+          <div className="panel-head"><div><h2>Domínios da organização</h2><p>Os registos DNS são reportados pelo fornecedor de entrega e actualizados a pedido.</p></div></div>
           <form className="form-row form-row-inset" onSubmit={(event) => submit(event, "/api/admin/domains")}>
-            <label className="field">Domain name<input name="domain" placeholder="company.com" required autoComplete="url" /></label>
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Working…" : "Add domain"}</button>
+            <label className="field">Nome do domínio<input name="domain" placeholder="company.com" required autoComplete="url" /></label>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "A processar…" : "Adicionar domínio"}</button>
           </form>
           <div className="data-table domain-table" role="table">
-            <div className="table-head" role="row"><span role="columnheader">Domain</span><span role="columnheader">Status</span><span role="columnheader">DNS</span><span role="columnheader" className="cell-right">Actions</span></div>
+            <div className="table-head" role="row"><span role="columnheader">Domínio</span><span role="columnheader">Estado</span><span role="columnheader">DNS</span><span role="columnheader" className="cell-right">Acções</span></div>
             {data.domains.map((domain) => (
               <div className="table-group" key={domain.id}>
                 <div className="table-row" role="row">
-                  <span className="cell-primary" data-label="Domain">{domain.domain}</span>
-                  <span data-label="Status"><span className={`state-pill ${domain.status}`}>{domain.status}</span></span>
+                  <span className="cell-primary" data-label="Domínio">{domain.domain}</span>
+                  <span data-label="Estado"><span className={`state-pill ${domain.status}`}>{domain.status}</span></span>
                   <span className="cell-muted" data-label="DNS">SPF {domain.spf_status} · DKIM {domain.dkim_status} · MX {domain.mx_status}</span>
                   <span className="row-actions cell-right">
-                    <button type="button" className="btn btn-small" disabled={busy} onClick={() => verifyDomain(domain.id)}>Refresh status</button>
+                    <button type="button" className="btn btn-small" disabled={busy} onClick={() => verifyDomain(domain.id)}>Actualizar estado</button>
                   </span>
                 </div>
                 <details className="table-details">
-                  <summary>DNS records for {domain.domain}</summary>
+                  <summary>Registos DNS para {domain.domain}</summary>
                   {domain.dns_records?.length ? (
                     <div className="dns-scroll"><div className="dns-table">
                       <div className="dns-head"><span>Type</span><span>Name</span><span>Value</span><span>Status</span></div>
@@ -189,104 +189,104 @@ export function AdminWorkspace({ identity }: { identity: AdminIdentity }) {
                         </div>
                       ))}
                     </div></div>
-                  ) : <p className="empty-row">DNS instructions appear once the domain is created with the provider.</p>}
-                  {(domain.status !== "verified" || domain.mx_status !== "verified") && <p className="inline-hint">Inbound delivery stays paused until the domain and its MX record are both verified.</p>}
+                  ) : <p className="empty-row">As instruções de DNS aparecem depois de o domínio ser criado no fornecedor.</p>}
+                  {(domain.status !== "verified" || domain.mx_status !== "verified") && <p className="inline-hint">A recepção de correio fica em pausa até o domínio e o registo MX estarem ambos verificados.</p>}
                 </details>
               </div>
             ))}
-            {!data.domains.length && <p className="empty-row">No domains yet. Add one to start creating mailboxes.</p>}
+            {!data.domains.length && <p className="empty-row">Ainda não existem domínios. Adicione um para começar a criar caixas de e-mail.</p>}
           </div>
         </section>
       )}
 
-      {data && section === "Email Addresses" && (
+      {data && section === "Endereços de e-mail" && (
         <section className="panel">
-          <div className="panel-head"><div><h2>Organizational addresses</h2><p>New addresses can only use a verified domain.</p></div></div>
+          <div className="panel-head"><div><h2>Endereços organizacionais</h2><p>Os novos endereços só podem usar um domínio verificado.</p></div></div>
           <form className="form-row form-row-inset" onSubmit={(event) => submit(event, "/api/admin/mailboxes")}>
             <label className="field">Address<input name="localPart" placeholder="jane.doe" required /></label>
-            <label className="field">Display name<input name="displayName" placeholder="Jane Doe" required /></label>
-            <label className="field">Verified domain
+            <label className="field">Nome de apresentação<input name="displayName" placeholder="Jane Doe" required /></label>
+            <label className="field">Domínio verificado
               <select name="domainId" required defaultValue="">
-                <option value="" disabled>Select domain</option>
+                <option value="" disabled>Seleccionar domínio</option>
                 {data.domains.filter((domain) => domain.status === "verified").map((domain) => <option key={domain.id} value={domain.id}>{domain.domain}</option>)}
               </select>
             </label>
-            <button type="submit" className="btn btn-primary" disabled={busy || !data.domains.some((domain) => domain.status === "verified")}>{busy ? "Working…" : "Create address"}</button>
+            <button type="submit" className="btn btn-primary" disabled={busy || !data.domains.some((domain) => domain.status === "verified")}>{busy ? "A processar…" : "Criar endereço"}</button>
           </form>
           <div className="data-table mailbox-table" role="table">
-            <div className="table-head" role="row"><span role="columnheader">Address</span><span role="columnheader">Display name</span><span role="columnheader">Assignment</span><span role="columnheader">Status</span></div>
+            <div className="table-head" role="row"><span role="columnheader">Endereço</span><span role="columnheader">Nome de apresentação</span><span role="columnheader">Atribuição</span><span role="columnheader">Estado</span></div>
             {data.mailboxes.map((box) => (
               <div className="table-row" role="row" key={box.id}>
-                <span className="cell-primary" data-label="Address">{box.email}</span>
-                <span data-label="Display name">{box.display_name}<small>{box.organization_domains?.domain}</small></span>
-                <span data-label="Assignment">{box.assigned_user_id ? "Assigned" : "Available"}</span>
-                <span data-label="Status"><span className={`state-pill ${box.status}`}>{box.status}</span></span>
+                <span className="cell-primary" data-label="Endereço">{box.email}</span>
+                <span data-label="Nome de apresentação">{box.display_name}<small>{box.organization_domains?.domain}</small></span>
+                <span data-label="Atribuição">{box.assigned_user_id ? "Atribuído" : "Disponível"}</span>
+                <span data-label="Estado"><span className={`state-pill ${box.status}`}>{box.status}</span></span>
               </div>
             ))}
-            {!data.mailboxes.length && <p className="empty-row">No addresses created yet.</p>}
+            {!data.mailboxes.length && <p className="empty-row">Ainda não existem endereços criados.</p>}
           </div>
         </section>
       )}
 
-      {data && section === "Users" && (
+      {data && section === "Utilizadores" && (
         <section className="panel">
-          <div className="panel-head"><div><h2>People</h2><p>Invitation links are single-use and expire after 72 hours.</p></div></div>
+          <div className="panel-head"><div><h2>Pessoas</h2><p>As ligações de convite são de uso único e expiram após 72 horas.</p></div></div>
           <form className="form-row form-row-inset" onSubmit={(event) => submit(event, "/api/admin/invitations")}>
-            <label className="field">Full name<input name="fullName" required /></label>
-            <label className="field">Personal email<input name="personalEmail" type="email" required /></label>
-            <label className="field">Mailbox
+            <label className="field">Nome completo<input name="fullName" required /></label>
+            <label className="field">E-mail pessoal<input name="personalEmail" type="email" required /></label>
+            <label className="field">Caixa de e-mail
               <select name="mailboxId" defaultValue="">
-                <option value="">No mailbox</option>
+                <option value="">Sem caixa de e-mail</option>
                 {data.mailboxes.filter((box) => !box.assigned_user_id && box.status === "active").map((box) => <option key={box.id} value={box.id}>{box.email}</option>)}
               </select>
             </label>
-            <label className="field">Role
-              <select name="role" defaultValue="user"><option value="user">User</option><option value="admin">Administrator</option></select>
+            <label className="field">Função
+              <select name="role" defaultValue="user"><option value="user">Utilizador</option><option value="admin">Administrador</option></select>
             </label>
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Sending…" : "Send invitation"}</button>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "A enviar…" : "Enviar convite"}</button>
           </form>
           <div className="data-table people-table" role="table">
-            <div className="table-head" role="row"><span role="columnheader">Person</span><span role="columnheader">Mailbox</span><span role="columnheader">Role</span><span role="columnheader">Status</span><span role="columnheader" className="cell-right">Actions</span></div>
+            <div className="table-head" role="row"><span role="columnheader">Pessoa</span><span role="columnheader">Caixa de e-mail</span><span role="columnheader">Função</span><span role="columnheader">Estado</span><span role="columnheader" className="cell-right">Acções</span></div>
             {data.members.map((member) => {
               const assignedMailbox = data.mailboxes.find((box) => box.assigned_user_id === member.user_id)
               const availableMailboxes = data.mailboxes.filter((box) => box.status === "active" && (!box.assigned_user_id || box.assigned_user_id === member.user_id))
               return (
                 <div className="table-group" key={member.id}>
                   <div className="table-row" role="row">
-                    <span className="cell-person" data-label="Person"><span className="user-avatar small-avatar">{member.full_name.slice(0, 1).toUpperCase()}</span><span className="cell-primary">{member.full_name}<small>{member.personal_email}</small></span></span>
-                    <span data-label="Mailbox">{assignedMailbox?.email ?? "—"}</span>
-                    <span data-label="Role"><span className="role-chip">{member.role}</span></span>
-                    <span data-label="Status"><span className={`state-pill ${member.status}`}>{member.status}</span></span>
-                    <span className="row-actions cell-right" data-label="Actions">
-                      <button type="button" className="link-action" disabled={busy} onClick={() => manageMember(member.id, "reset")}>Reset access</button>
+                    <span className="cell-person" data-label="Pessoa"><span className="user-avatar small-avatar">{member.full_name.slice(0, 1).toUpperCase()}</span><span className="cell-primary">{member.full_name}<small>{member.personal_email}</small></span></span>
+                    <span data-label="Caixa de e-mail">{assignedMailbox?.email ?? "—"}</span>
+                    <span data-label="Função"><span className="role-chip">{member.role}</span></span>
+                    <span data-label="Estado"><span className={`state-pill ${member.status}`}>{member.status}</span></span>
+                    <span className="row-actions cell-right" data-label="Acções">
+                      <button type="button" className="link-action" disabled={busy} onClick={() => manageMember(member.id, "reset")}>Repor acesso</button>
                       {member.status === "active" ? (
-                        <button type="button" className="link-action danger" disabled={busy || member.user_id === identity.userId} onClick={() => manageMember(member.id, "suspend")}>Suspend</button>
+                        <button type="button" className="link-action danger" disabled={busy || member.user_id === identity.userId} onClick={() => manageMember(member.id, "suspend")}>Suspender</button>
                       ) : (
-                        <button type="button" className="link-action" disabled={busy} onClick={() => manageMember(member.id, "restore")}>Restore</button>
+                        <button type="button" className="link-action" disabled={busy} onClick={() => manageMember(member.id, "restore")}>Restaurar</button>
                       )}
                     </span>
                   </div>
                   <details className="table-details">
-                    <summary>Edit profile and mailbox</summary>
+                    <summary>Editar perfil e caixa de e-mail</summary>
                     <form className="form-row" onSubmit={(event) => updateMember(event, member.id)}>
-                      <label className="field">Full name<input name="fullName" defaultValue={member.full_name} minLength={2} maxLength={120} required /></label>
-                      <label className="field">Personal email<input name="personalEmail" type="email" defaultValue={member.personal_email} required /></label>
-                      <label className="field">Role<select name="role" defaultValue={member.role}><option value="user">User</option><option value="admin">Admin</option></select></label>
-                      <label className="field">Assigned mailbox<select name="mailboxId" defaultValue={assignedMailbox?.id ?? ""}><option value="">No mailbox</option>{availableMailboxes.map((box) => <option key={box.id} value={box.id}>{box.email}</option>)}</select></label>
-                      <button type="submit" className="btn btn-secondary" disabled={busy}>{busy ? "Saving…" : "Save member"}</button>
+                      <label className="field">Nome completo<input name="fullName" defaultValue={member.full_name} minLength={2} maxLength={120} required /></label>
+                      <label className="field">E-mail pessoal<input name="personalEmail" type="email" defaultValue={member.personal_email} required /></label>
+                      <label className="field">Função<select name="role" defaultValue={member.role}><option value="user">Utilizador</option><option value="admin">Admin</option></select></label>
+                      <label className="field">Caixa de e-mail atribuída<select name="mailboxId" defaultValue={assignedMailbox?.id ?? ""}><option value="">Sem caixa de e-mail</option>{availableMailboxes.map((box) => <option key={box.id} value={box.id}>{box.email}</option>)}</select></label>
+                      <button type="submit" className="btn btn-secondary" disabled={busy}>{busy ? "A guardar…" : "Guardar membro"}</button>
                     </form>
                   </details>
                 </div>
               )
             })}
-            {!data.members.length && <p className="empty-row">No people have been invited yet.</p>}
+            {!data.members.length && <p className="empty-row">Ainda não foram convidadas pessoas.</p>}
           </div>
         </section>
       )}
 
-      {data && section === "Activity" && (
+      {data && section === "Actividade" && (
         <section className="panel">
-          <div className="panel-head"><div><h2>Administrative activity</h2><p>Only operational metadata is recorded. Message content is never exposed here.</p></div></div>
+          <div className="panel-head"><div><h2>Actividade administrativa</h2><p>Apenas metadados operacionais são registados. O conteúdo das mensagens nunca é exposto aqui.</p></div></div>
           <div className="activity-list">
             {data.activity.map((item) => (
               <div className="activity-row" key={item.id}>
@@ -295,23 +295,23 @@ export function AdminWorkspace({ identity }: { identity: AdminIdentity }) {
                 <span className="activity-time"><LocalTime value={item.created_at} /></span>
               </div>
             ))}
-            {!data.activity.length && <p className="empty-row">No events recorded yet.</p>}
+            {!data.activity.length && <p className="empty-row">Ainda não existem eventos registados.</p>}
           </div>
         </section>
       )}
 
-      {data && section === "Settings" && (
+      {data && section === "Definições" && (
         <section className="panel settings-panel">
-          <div className="panel-head"><div><h2>Organization profile</h2><p>The name shown to every member of this organization.</p></div></div>
+          <div className="panel-head"><div><h2>Perfil da organização</h2><p>O nome apresentado a todos os membros desta organização.</p></div></div>
           <form className="form-row form-row-inset" onSubmit={(event) => submit(event, "/api/admin/settings")}>
-            <label className="field">Organization name<input name="name" defaultValue={identity.organizationName} minLength={2} maxLength={120} required /></label>
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
+            <label className="field">Nome da organização<input name="name" defaultValue={identity.organizationName} minLength={2} maxLength={120} required /></label>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "A guardar…" : "Guardar alterações"}</button>
           </form>
           <div className="settings-status">
             <span className={`state-dot ${identity.resendWebhookConfigured ? "verified" : ""}`} aria-hidden="true" />
-            Inbound delivery: {identity.resendWebhookConfigured ? "webhook secret configured" : "webhook setup required"}
+            Recepção de correio: {identity.resendWebhookConfigured ? "segredo do webhook configurado" : "configuração do webhook necessária"}
           </div>
-          <p className="settings-privacy">Administrators see activity metadata only. Message bodies, attachments and drafts remain private to their mailbox owners.</p>
+          <p className="settings-privacy">Administradors see activity metadata only. Message bodies, attachments and drafts remain private to their mailbox owners.</p>
         </section>
       )}
     </AdminLayout>
@@ -326,13 +326,13 @@ function Overview({ data, identity, onNavigate }: { data: AdminOverview; identit
     inboundConfigured: identity.resendWebhookConfigured,
   })
   const activeMembers = data.members.filter((member) => member.status === "active").length
-  const assignedMailboxes = data.mailboxes.filter((box) => box.assigned_user_id).length
+  const assignedMailboxes = data.mailboxes.filter((mailbox) => mailbox.assigned_user_id).length
 
   return (
     <>
       <section className="panel attention-panel">
         <div className="panel-head">
-          <div><h2>Requires attention</h2><p>Conditions that need an administrative decision.</p></div>
+          <div><h2>Requer atenção</h2><p>Situações que precisam de uma decisão administrativa.</p></div>
           <span className="count-chip">{attention.length}</span>
         </div>
         {attention.length ? (
@@ -341,42 +341,42 @@ function Overview({ data, identity, onNavigate }: { data: AdminOverview; identit
               <div className="attention-row" key={item.id}>
                 <CircleAlert aria-hidden="true" />
                 <div><strong>{item.title}</strong><span>{item.detail}</span></div>
-                <button type="button" className="link-action" onClick={() => onNavigate(item.section as AdminSection)}>Open {item.section.toLowerCase()}</button>
+                <button type="button" className="link-action" onClick={() => onNavigate(item.section as AdminSection)}>Abrir {item.section.toLowerCase()}</button>
               </div>
             ))}
           </div>
         ) : (
-          <div className="all-clear"><CheckCircle2 aria-hidden="true" /> No action required — the organization is operating normally.</div>
+          <div className="all-clear"><CheckCircle2 aria-hidden="true" /> Nenhuma acção necessária — a organização está a funcionar normalmente.</div>
         )}
       </section>
 
-      <div className="stat-strip" role="group" aria-label="Organization metrics">
-        <div className="stat"><span>PEOPLE</span><strong>{data.members.length}</strong><small>{activeMembers} active</small></div>
-        <div className="stat"><span>MAILBOXES</span><strong>{data.mailboxes.length}</strong><small>{assignedMailboxes} assigned</small></div>
-        <div className="stat"><span>RECEIVED</span><strong>{data.incomingCount}</strong><small>all time</small></div>
-        <div className="stat"><span>SENT</span><strong>{data.outgoingCount}</strong><small>all time</small></div>
+      <div className="stat-strip" role="group" aria-label="Métricas da organização">
+        <div className="stat"><span>PESSOAS</span><strong>{data.members.length}</strong><small>{activeMembers} activas</small></div>
+        <div className="stat"><span>CAIXAS</span><strong>{data.mailboxes.length}</strong><small>{assignedMailboxes} atribuídas</small></div>
+        <div className="stat"><span>RECEBIDAS</span><strong>{data.incomingCount}</strong><small>total</small></div>
+        <div className="stat"><span>ENVIADAS</span><strong>{data.outgoingCount}</strong><small>total</small></div>
       </div>
 
       <div className="overview-grid">
         <section className="panel">
-          <div className="panel-head"><div><h2>Domain health</h2><p>Verification state of connected domains.</p></div><button type="button" className="link-action" onClick={() => onNavigate("Domains")}>Manage</button></div>
+          <div className="panel-head"><div><h2>Saúde dos domínios</h2><p>Estado de verificação dos domínios ligados.</p></div><button type="button" className="link-action" onClick={() => onNavigate("Domínios")}>Gerir</button></div>
           {data.domains.length ? data.domains.slice(0, 5).map((domain) => (
             <div className="compact-row" key={domain.id}>
               <span className={`state-dot ${domain.status}`} aria-hidden="true" />
               <strong>{domain.domain}</strong>
               <span className={`state-pill ${domain.status}`}>{domain.status}</span>
             </div>
-          )) : <p className="empty-row">No domains connected yet. <button type="button" className="link-action" onClick={() => onNavigate("Domains")}>Add a domain</button></p>}
+          )) : <p className="empty-row">Ainda não existem domínios ligados. <button type="button" className="link-action" onClick={() => onNavigate("Domínios")}>Adicionar um domínio</button></p>}
         </section>
         <section className="panel">
-          <div className="panel-head"><div><h2>Recent activity</h2><p>Latest administrative events.</p></div><button type="button" className="link-action" onClick={() => onNavigate("Activity")}>View all</button></div>
+          <div className="panel-head"><div><h2>Actividade recente</h2><p>Últimos eventos administrativos.</p></div><button type="button" className="link-action" onClick={() => onNavigate("Actividade")}>Ver tudo</button></div>
           {data.activity.length ? data.activity.slice(0, 5).map((item) => (
             <div className="activity-row" key={item.id}>
               <span className="activity-mark" aria-hidden="true" />
               <div><strong>{item.action.replaceAll(".", " ")}</strong><small>{item.resource_type}</small></div>
               <span className="activity-time"><LocalTime value={item.created_at} /></span>
             </div>
-          )) : <p className="empty-row">Actions will appear here.</p>}
+          )) : <p className="empty-row">As acções aparecerão aqui.</p>}
         </section>
       </div>
     </>

@@ -24,18 +24,18 @@ export function getAdminAttention(input: AdminAttentionInput): AttentionItem[] {
   if (pendingDomains) {
     items.push({
       id: "domains",
-      title: "Domain verification pending",
-      detail: `${pendingDomains} domain${pendingDomains === 1 ? "" : "s"} still need${pendingDomains === 1 ? "s" : ""} DNS verification before inbound mail can flow.`,
-      section: "Domains",
+      title: "Verificação de domínio pendente",
+      detail: `${pendingDomains} domínio${pendingDomains === 1 ? "" : "s"} ainda precisa${pendingDomains === 1 ? "" : "m"} de verificação DNS antes de receber correio.`,
+      section: "Domínios",
     })
   }
 
   if (!input.inboundConfigured) {
     items.push({
       id: "inbound",
-      title: "Inbound delivery not connected",
-      detail: "The inbound webhook still needs to be registered for this deployment.",
-      section: "Settings",
+      title: "Recepção de correio não ligada",
+      detail: "O webhook de recepção ainda precisa de ser registado para este ambiente.",
+      section: "Definições",
     })
   }
 
@@ -43,9 +43,9 @@ export function getAdminAttention(input: AdminAttentionInput): AttentionItem[] {
   if (suspendedMembers) {
     items.push({
       id: "members",
-      title: "Suspended accounts",
-      detail: `${suspendedMembers} account${suspendedMembers === 1 ? "" : "s"} are inactive and need review.`,
-      section: "Users",
+      title: "Contas suspensas",
+      detail: `${suspendedMembers} conta${suspendedMembers === 1 ? "" : "s"} ${suspendedMembers === 1 ? "está inactiva e precisa" : "estão inactivas e precisam"} de revisão.`,
+      section: "Utilizadores",
     })
   }
 
@@ -53,9 +53,9 @@ export function getAdminAttention(input: AdminAttentionInput): AttentionItem[] {
   if (unassignedMailboxes) {
     items.push({
       id: "mailboxes",
-      title: "Unassigned mailboxes",
-      detail: `${unassignedMailboxes} address${unassignedMailboxes === 1 ? "" : "es"} can be assigned to a user.`,
-      section: "Email Addresses",
+      title: "Caixas não atribuídas",
+      detail: `${unassignedMailboxes} endereço${unassignedMailboxes === 1 ? "" : "s"} pode${unassignedMailboxes === 1 ? "" : "m"} ser atribuído a um utilizador.`,
+      section: "Endereços de e-mail",
     })
   }
 

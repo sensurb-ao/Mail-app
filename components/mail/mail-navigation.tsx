@@ -18,8 +18,8 @@ export function MailNavigation({ folders, activeFolder, unreadCount, onFolderCha
   onFolderChange: (folderId: string) => void
 }) {
   return (
-    <nav aria-label="Mailbox folders">
-      <p className="sidebar-label">FOLDERS</p>
+    <nav aria-label="Pastas da caixa de e-mail">
+      <p className="sidebar-label">PASTAS</p>
       {folders.map((folder) => {
         const Icon = folderIcons[folder.kind] ?? Inbox
         return (
