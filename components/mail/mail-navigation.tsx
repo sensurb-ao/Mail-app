@@ -1,4 +1,15 @@
+import { Archive, FileText, Inbox, Send, ShieldAlert, Star, Trash2 } from "lucide-react"
 import type { Folder } from "./types"
+
+const folderIcons: Record<string, typeof Inbox> = {
+  inbox: Inbox,
+  starred: Star,
+  sent: Send,
+  drafts: FileText,
+  archive: Archive,
+  spam: ShieldAlert,
+  trash: Trash2,
+}
 
 export function MailNavigation({ folders, activeFolder, unreadCount, onFolderChange }: {
   folders: Folder[]
@@ -8,12 +19,17 @@ export function MailNavigation({ folders, activeFolder, unreadCount, onFolderCha
 }) {
   return (
     <nav aria-label="Mailbox folders">
-      <p className="sidebar-label">MAILBOX</p>
-      {folders.map((folder) => (
-        <button key={folder.id} className={`platform-nav-item ${activeFolder === folder.id ? "active" : ""}`} onClick={() => onFolderChange(folder.id)}>
-          <span>{folder.name}</span>{folder.kind === "inbox" && <span className="folder-count">{unreadCount || ""}</span>}
-        </button>
-      ))}
+      <p className="sidebar-label">FOLDERS</p>
+      {folders.map((folder) => {
+        const Icon = folderIcons[folder.kind] ?? Inbox
+        return (
+          <button key={folder.id} type="button" className={`platform-nav-item ${activeFolder === folder.id ? "active" : ""}`} aria-current={activeFolder === folder.id ? "page" : undefined} onClick={() => onFolderChange(folder.id)}>
+            <Icon aria-hidden="true" />
+            <span>{folder.name}</span>
+            {folder.kind === "inbox" && !!unreadCount && <span className="folder-count">{unreadCount}</span>}
+          </button>
+        )
+      })}
     </nav>
   )
 }

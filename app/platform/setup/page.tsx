@@ -1,5 +1,14 @@
+import { redirect } from "next/navigation"
+import { AccessState } from "@/components/shared/access-state"
 import { PlatformProvisioner } from "@/components/platform-provisioner"
+import { getPlatformAdminContext } from "@/lib/server-auth"
 
-export default function PlatformSetupPage() {
-  return <PlatformProvisioner configured={Boolean(process.env.PLATFORM_SETUP_SECRET)} />
+export default async function PlatformSetupPage() {
+  const context = await getPlatformAdminContext()
+  if (!context.ok) {
+    if (context.status === 401) redirect("/platform/login")
+    if (context.status === 403) redirect("/")
+    return <AccessState title="Platform access unavailable" message={context.error} />
+  }
+  return <PlatformProvisioner />
 }

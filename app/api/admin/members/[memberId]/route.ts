@@ -10,9 +10,69 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ me
   const body = await request.json().catch(() => null)
   const action = body?.action
   const admin = createAdminClient()
-  const { data: member } = await admin.from("organization_members").select("id,user_id,personal_email,full_name,status").eq("id", memberId).eq("organization_id", context.organizationId).maybeSingle()
+  const { data: member } = await admin.from("organization_members").select("id,user_id,personal_email,full_name,role,status").eq("id", memberId).eq("organization_id", context.organizationId).maybeSingle()
   if (!member) return NextResponse.json({ error: "Member not found." }, { status: 404 })
   if (member.user_id === context.user.id && (action === "suspend" || action === "restore")) return NextResponse.json({ error: "You cannot change your own access status." }, { status: 409 })
+
+  if (action === "update") {
+    const fullName = typeof body?.fullName === "string" ? body.fullName.trim() : ""
+    const personalEmail = typeof body?.personalEmail === "string" ? body.personalEmail.trim().toLowerCase() : ""
+    const role = body?.role
+    const mailboxId = typeof body?.mailboxId === "string" && body.mailboxId ? body.mailboxId : null
+    if (fullName.length < 2 || fullName.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalEmail) || (role !== "admin" && role !== "user") || (role === "user" && !mailboxId)) {
+      return NextResponse.json({ error: "Enter a valid name, personal email, role, and mailbox for user accounts." }, { status: 400 })
+    }
+    if (member.user_id === context.user.id && role !== member.role) return NextResponse.json({ error: "You cannot change your own organization role." }, { status: 409 })
+
+    const { data: duplicate, error: duplicateError } = await admin.from("organization_members").select("id").eq("organization_id", context.organizationId).eq("personal_email", personalEmail).neq("id", member.id).maybeSingle()
+    if (duplicateError) return NextResponse.json({ error: "Could not verify the personal email address." }, { status: 500 })
+    if (duplicate) return NextResponse.json({ error: "This personal email already belongs to another organization member." }, { status: 409 })
+
+    const { data: currentMailbox, error: currentMailboxError } = await admin.from("mailboxes").select("id").eq("organization_id", context.organizationId).eq("assigned_user_id", member.user_id).maybeSingle()
+    if (currentMailboxError) return NextResponse.json({ error: "Could not verify the current mailbox assignment." }, { status: 500 })
+
+    let targetMailboxId: string | null = null
+    if (role === "user" && mailboxId) {
+      const { data: targetMailbox, error: targetMailboxError } = await admin.from("mailboxes").select("id,assigned_user_id").eq("id", mailboxId).eq("organization_id", context.organizationId).eq("status", "active").maybeSingle()
+      if (targetMailboxError) return NextResponse.json({ error: "Could not verify the requested mailbox." }, { status: 500 })
+      if (!targetMailbox || (targetMailbox.assigned_user_id && targetMailbox.assigned_user_id !== member.user_id)) {
+        return NextResponse.json({ error: "Choose an active mailbox that is not assigned to another user." }, { status: 409 })
+      }
+      targetMailboxId = targetMailbox.id
+    }
+
+    const oldName = member.full_name
+    const oldEmail = member.personal_email
+    const oldRole = member.role
+    if (targetMailboxId && targetMailboxId !== currentMailbox?.id) {
+      const { data: assigned, error: assignError } = await admin.from("mailboxes").update({ assigned_user_id: member.user_id }).eq("id", targetMailboxId).eq("organization_id", context.organizationId).is("assigned_user_id", null).select("id").maybeSingle()
+      if (assignError || !assigned) return NextResponse.json({ error: "That mailbox was just assigned to another user. Refresh and try again." }, { status: 409 })
+    }
+
+    const { error: memberError } = await admin.from("organization_members").update({ full_name: fullName, personal_email: personalEmail, role }).eq("id", member.id).eq("organization_id", context.organizationId)
+    if (memberError) {
+      if (targetMailboxId && targetMailboxId !== currentMailbox?.id) await admin.from("mailboxes").update({ assigned_user_id: null }).eq("id", targetMailboxId).eq("assigned_user_id", member.user_id)
+      return NextResponse.json({ error: memberError.code === "23505" ? "This personal email already belongs to another organization member." : "Could not update organization member details." }, { status: memberError.code === "23505" ? 409 : 500 })
+    }
+
+    const { error: authError } = await admin.auth.admin.updateUserById(member.user_id, {
+      email: personalEmail,
+      user_metadata: { full_name: fullName },
+    })
+    if (authError) {
+      await admin.from("organization_members").update({ full_name: oldName, personal_email: oldEmail, role: oldRole }).eq("id", member.id).eq("organization_id", context.organizationId)
+      if (targetMailboxId && targetMailboxId !== currentMailbox?.id) await admin.from("mailboxes").update({ assigned_user_id: null }).eq("id", targetMailboxId).eq("assigned_user_id", member.user_id)
+      return NextResponse.json({ error: "Could not update the account profile. Check the email address and try again." }, { status: 409 })
+    }
+
+    if (currentMailbox && currentMailbox.id !== targetMailboxId) {
+      const { error: releaseError } = await admin.from("mailboxes").update({ assigned_user_id: null }).eq("id", currentMailbox.id).eq("organization_id", context.organizationId).eq("assigned_user_id", member.user_id)
+      if (releaseError) return NextResponse.json({ error: "Profile was updated, but the previous mailbox could not be released. Contact support." }, { status: 500 })
+    }
+
+    await admin.from("audit_logs").insert({ organization_id: context.organizationId, actor_user_id: context.user.id, action: "member.updated", resource_type: "organization_member", resource_id: member.id, metadata: { role, mailbox_id: targetMailboxId ?? "" } })
+    return NextResponse.json({ ok: true, emailChanged: personalEmail !== oldEmail })
+  }
 
   if (action === "suspend" || action === "restore") {
     const status = action === "suspend" ? "suspended" : "active"

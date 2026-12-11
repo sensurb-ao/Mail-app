@@ -1,7 +1,6 @@
 "use client"
 
 import { FormEvent, useState } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 
@@ -41,8 +40,6 @@ export function LoginScreen() {
           <button className="primary-action" type="submit" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
         </form>
         <p className="login-footnote">Accounts are provisioned by your organization administrator.</p>
-        <Link className="presentation-entry" href="/presentation">Preview system interfaces</Link>
-        <a className="text-action setup-back" href="/platform/setup">Platform operator provisioning</a>
       </section>
     </main>
   )

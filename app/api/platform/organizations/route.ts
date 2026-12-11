@@ -1,21 +1,60 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
+import { createHash, randomBytes } from "node:crypto"
 import { NextResponse } from "next/server"
 import { Resend } from "resend"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { getPlatformAdminContext } from "@/lib/server-auth"
 
-function secretMatches(candidate: string, expected: string) {
-  const a = Buffer.from(candidate)
-  const b = Buffer.from(expected)
-  return a.length === b.length && timingSafeEqual(a, b)
+export type PlatformOrganization = {
+  id: string
+  name: string
+  createdAt: string
+  members: number
+  admins: number
+  domains: number
+  verifiedDomains: number
+  mailboxes: number
+  assignedMailboxes: number
+}
+
+export async function GET() {
+  const context = await getPlatformAdminContext()
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status })
+
+  const admin = createAdminClient()
+  const [organizations, members, domains, mailboxes] = await Promise.all([
+    admin.from("organizations").select("id,name,created_at").order("created_at", { ascending: false }),
+    admin.from("organization_members").select("organization_id,role"),
+    admin.from("organization_domains").select("organization_id,status"),
+    admin.from("mailboxes").select("organization_id,status,assigned_user_id"),
+  ])
+  const failure = [organizations, members, domains, mailboxes].find((result) => result.error)
+  if (failure?.error) return NextResponse.json({ error: "Could not load organizations." }, { status: 500 })
+
+  const items: PlatformOrganization[] = (organizations.data ?? []).map((organization) => {
+    const organizationMembers = (members.data ?? []).filter((member) => member.organization_id === organization.id)
+    const organizationDomains = (domains.data ?? []).filter((domain) => domain.organization_id === organization.id)
+    const organizationMailboxes = (mailboxes.data ?? []).filter((mailbox) => mailbox.organization_id === organization.id)
+    return {
+      id: organization.id,
+      name: organization.name,
+      createdAt: organization.created_at,
+      members: organizationMembers.length,
+      admins: organizationMembers.filter((member) => member.role === "admin").length,
+      domains: organizationDomains.length,
+      verifiedDomains: organizationDomains.filter((domain) => domain.status === "verified").length,
+      mailboxes: organizationMailboxes.length,
+      assignedMailboxes: organizationMailboxes.filter((mailbox) => mailbox.assigned_user_id).length,
+    }
+  })
+
+  return NextResponse.json({ organizations: items }, { headers: { "Cache-Control": "no-store" } })
 }
 
 export async function POST(request: Request) {
-  const configuredSecret = process.env.PLATFORM_SETUP_SECRET
-  if (!configuredSecret || !process.env.RESEND_API_KEY || !process.env.RESEND_EMAIL_DOMAIN) {
-    return NextResponse.json({ error: "Platform setup or invitation email is not configured." }, { status: 503 })
-  }
-  if (!secretMatches(request.headers.get("x-platform-setup-secret") ?? "", configuredSecret)) {
-    return NextResponse.json({ error: "Provisioning is not authorized." }, { status: 401 })
+  const context = await getPlatformAdminContext()
+  if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status })
+  if (!process.env.RESEND_API_KEY || !process.env.RESEND_EMAIL_DOMAIN) {
+    return NextResponse.json({ error: "Invitation email is not configured." }, { status: 503 })
   }
 
   const body = await request.json().catch(() => null)

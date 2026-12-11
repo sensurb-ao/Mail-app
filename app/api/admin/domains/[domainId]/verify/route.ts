@@ -24,14 +24,13 @@ export async function POST(_request: Request, { params }: { params: Promise<{ do
     const state = record?.status?.toLowerCase()
     return state === "verified" ? "verified" : state === "failed" ? "failed" : "pending"
   }
-  const domainName = existing.domain.toLowerCase()
   const overall = provider.status === "verified" ? "verified" : provider.status === "failed" ? "failed" : "pending"
   const dns = await admin.from("organization_domains").update({
     status: overall,
     dns_records: records,
     spf_status: recordState((record) => /spf/i.test(`${record.record ?? ""} ${record.name ?? ""} ${record.value ?? ""}`)),
     dkim_status: recordState((record) => /dkim/i.test(`${record.record ?? ""} ${record.name ?? ""} ${record.value ?? ""}`)),
-    mx_status: recordState((record) => (record.type ?? "").toUpperCase() === "MX" && (/inbound-smtp|amazonaws/i.test(record.value ?? "") || record.name?.toLowerCase().replace(/\\.$/, "") === domainName)),
+    mx_status: recordState((record) => (record.type ?? "").toUpperCase() === "MX"),
   }).eq("id", domainId).eq("organization_id", context.organizationId).select("id,domain,status,spf_status,dkim_status,mx_status,dns_records").single()
   if (dns.error) return NextResponse.json({ error: "Provider status was retrieved but could not be saved." }, { status: 500 })
   await admin.from("audit_logs").insert({ organization_id: context.organizationId, actor_user_id: context.user.id, action: "domain.verification_checked", resource_type: "organization_domain", resource_id: domainId, metadata: { verification_requested: !verify.error } })

@@ -14,6 +14,7 @@ const MAX_ATTACHMENTS = 8
     email_id?: string
     id?: string
     to?: string[] | string
+    received_for?: string[] | string
     from?: string
     subject?: string
   }
@@ -101,7 +102,7 @@ export async function POST(request: Request) {
   if (event.type !== "email.received") return NextResponse.json({ received: true, ignored: true })
 
   const providerEmailId = event.data.email_id
-  const rawRecipients = event.data.to
+  const rawRecipients = event.data.received_for ?? event.data.to
   const recipients = Array.isArray(rawRecipients)
     ? [...new Set(rawRecipients.filter((value): value is string => typeof value === "string").map((value) => value.trim().toLowerCase()))]
     : typeof rawRecipients === "string" ? [rawRecipients.trim().toLowerCase()] : []

@@ -1,5 +1,8 @@
+import "server-only"
+
 import { cache } from "react"
 import type { User } from "@supabase/supabase-js"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
@@ -23,6 +26,10 @@ type WorkspaceContext = {
   status?: 503
 }
 
+type PlatformAdminContext =
+  | { ok: true; supabase: SupabaseServerClient; user: User }
+  | { ok: false; error: string; status: 401 | 403 | 503 }
+
 export const getWorkspaceContext = cache(async (): Promise<WorkspaceContext> => {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -33,11 +40,35 @@ export const getWorkspaceContext = cache(async (): Promise<WorkspaceContext> => 
     .select("id,organization_id,user_id,full_name,personal_email,role,status,organizations(name)")
     .eq("user_id", user.id)
     .eq("status", "active")
+    .order("created_at", { ascending: true })
     .limit(1)
 
   if (error) return { supabase, user, membership: null, error: "Workspace access could not be verified.", status: 503 }
   return { supabase, user, membership: (memberships?.[0] as OrganizationMembership | undefined) ?? null, error: null }
 })
+
+export async function getPlatformAdminStatus(userId: string) {
+  const { data, error } = await createAdminClient()
+    .from("platform_admins")
+    .select("user_id")
+    .eq("user_id", userId)
+    .maybeSingle()
+
+  if (error) return { isPlatformAdmin: false, error: "Platform administrator access could not be verified." }
+  return { isPlatformAdmin: Boolean(data), error: null }
+}
+
+export async function getPlatformAdminContext(): Promise<PlatformAdminContext> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: "Authentication required", status: 401 }
+
+  const status = await getPlatformAdminStatus(user.id)
+  if (status.error) return { ok: false, error: status.error, status: 503 }
+  if (!status.isPlatformAdmin) return { ok: false, error: "Platform superadmin access required", status: 403 }
+
+  return { ok: true, supabase, user }
+}
 
 function getOrganizationName(membership: OrganizationMembership) {
   const organization = Array.isArray(membership.organizations) ? membership.organizations[0] : membership.organizations
