@@ -58,8 +58,8 @@ export function PlatformProvisioner({ domainName }: { domainName: string | null 
     <main className="platform-shell platform-workspace">
       <header className="platform-topbar">
         <div className="platform-brand">
-          <img className="brand-mark" src="/pinpoint-icon.png" alt="Pinpoint" width={30} height={30} />
-          <span>mailroom</span>
+          <img className="brand-symbol" src="/brand/pinpoint-simbolo-jade.svg" alt="PinPoint" width={19} height={26} />
+          <span className="brand-wordmark">PinPoint</span>
           <span className="brand-module">Plataforma</span>
         </div>
         <div className="platform-user">

@@ -55,7 +55,7 @@ export function InviteForm({ data, presetMailboxId, busy, onSubmit, onCancel }: 
   const [fullName, setFullName] = useState("")
   const [personalEmail, setPersonalEmail] = useState("")
   const [role, setRole] = useState<"user" | "admin">("user")
-  const [mode, setMode] = useState<"new" | "existing">(presetMailboxId ? "existing" : "new")
+  const [mode, setMode] = useState<"new" | "existing" | "none">(presetMailboxId ? "existing" : "new")
   const [localPart, setLocalPart] = useState("")
   const [localPartEdited, setLocalPartEdited] = useState(false)
   const [mailboxId, setMailboxId] = useState(presetMailboxId ?? "")
@@ -65,10 +65,8 @@ export function InviteForm({ data, presetMailboxId, busy, onSubmit, onCancel }: 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const payload: Record<string, string> = { fullName, personalEmail, role }
-    if (role === "user") {
-      if (mode === "new") payload.newLocalPart = address
-      else payload.mailboxId = mailboxId
-    }
+    if (mode === "new") payload.newLocalPart = address
+    else if (mode === "existing") payload.mailboxId = mailboxId
     await onSubmit(payload)
   }
 
@@ -86,19 +84,22 @@ export function InviteForm({ data, presetMailboxId, busy, onSubmit, onCancel }: 
         <fieldset className="field">
           <legend>Função</legend>
           <div className="segmented" role="radiogroup">
-            <button type="button" role="radio" aria-checked={role === "user"} className={role === "user" ? "active" : ""} onClick={() => setRole("user")}>Utilizador<small>Usa uma caixa de e-mail</small></button>
+            <button type="button" role="radio" aria-checked={role === "user"} className={role === "user" ? "active" : ""} onClick={() => { setRole("user"); if (mode === "none") setMode("new") }}>Utilizador<small>Usa uma caixa de e-mail</small></button>
             <button type="button" role="radio" aria-checked={role === "admin"} className={role === "admin" ? "active" : ""} onClick={() => setRole("admin")}>Administrador<small>Gere a organização</small></button>
           </div>
         </fieldset>
 
-        {role === "user" && (
+        {(
           <fieldset className="field">
-            <legend>Endereço de e-mail</legend>
+            <legend>Endereço de e-mail {role === "admin" ? <span className="muted-inline">(opcional)</span> : null}</legend>
             <div className="segmented compact" role="radiogroup">
               <button type="button" role="radio" aria-checked={mode === "new"} className={mode === "new" ? "active" : ""} onClick={() => setMode("new")}>Criar novo</button>
               <button type="button" role="radio" aria-checked={mode === "existing"} className={mode === "existing" ? "active" : ""} disabled={!available.length} onClick={() => setMode("existing")}>Usar existente ({available.length})</button>
+              {role === "admin" && <button type="button" role="radio" aria-checked={mode === "none"} className={mode === "none" ? "active" : ""} onClick={() => setMode("none")}>Sem e-mail</button>}
             </div>
-            {mode === "new" ? (
+            {mode === "none" ? (
+              <span className="field-help">Este administrador vai gerir a organização sem caixa de e-mail própria.</span>
+            ) : mode === "new" ? (
               <>
                 <AddressInput value={address} domain={domain} onChange={(value) => { setLocalPart(value); setLocalPartEdited(true) }} />
                 <span className="field-help">{domainReady ? "Sugerido a partir do nome. Pode alterar." : data.domainError ?? "O domínio da plataforma ainda não está pronto."}</span>
@@ -113,7 +114,7 @@ export function InviteForm({ data, presetMailboxId, busy, onSubmit, onCancel }: 
         )}
         <p className="drawer-note">O convite é de uso único e expira em 72 horas.</p>
       </div>
-      <DrawerFooter busy={busy} submitLabel="Enviar convite" busyLabel="A enviar…" disabled={role === "user" && mode === "new" && !domainReady} onCancel={onCancel} />
+      <DrawerFooter busy={busy} submitLabel="Enviar convite" busyLabel="A enviar…" disabled={(mode === "new" && !domainReady) || (role === "user" && mode === "none")} onCancel={onCancel} />
     </form>
   )
 }
@@ -167,14 +168,13 @@ export function MemberForm({ data, member, isSelf, busy, onSubmit, onAction, onC
           {isSelf && <input type="hidden" name="role" value={member.role} />}
           {isSelf && <span className="field-help">Não pode alterar a sua própria função.</span>}
         </label>
-        {role === "user" && (
-          <label className="field">Endereço atribuído
-            <select name="mailboxId" defaultValue={assigned?.id ?? ""} required>
-              <option value="" disabled>Seleccionar endereço</option>
-              {available.map((box) => <option key={box.id} value={box.id}>{box.email}</option>)}
-            </select>
-          </label>
-        )}
+                <label className="field">Endereço atribuído {role === "admin" ? <span className="muted-inline">(opcional)</span> : null}
+          <select name="mailboxId" defaultValue={assigned?.id ?? ""} required={role === "user"}>
+            <option value="">{role === "admin" ? "Sem endereço atribuído" : "Seleccionar endereço"}</option>
+            {available.map((box) => <option key={box.id} value={box.id}>{box.email}</option>)}
+          </select>
+          {role === "admin" && <span className="field-help">Opcional: atribua um endereço se este administrador também usar o correio.</span>}
+        </label>
 
         <section className="drawer-section">
           <h3>Acesso</h3>

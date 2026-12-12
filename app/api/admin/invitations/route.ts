@@ -62,13 +62,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Não foi possível criar o convite." }, { status: 500 })
   }
 
-  const mailboxText = mailbox ? ` and activate ${mailbox.email}` : " as an organization administrator"
+  const mailboxText = mailbox ? (role === "admin" ? ` como administrador(a) da organização e activar ${mailbox.email}` : ` e activar ${mailbox.email}`) : " como administrador(a) da organização"
   const inviteUrl = new URL(`/invite/${token}`, request.url).toString()
   const resend = new Resend(process.env.RESEND_API_KEY)
   const sent = await resend.emails.send({
     from: `Mailroom <no-reply@${process.env.RESEND_EMAIL_DOMAIN}>`,
     to: [personalEmail],
-    subject: `Invitation to ${context.organizationName}`,
+    subject: `Convite para ${context.organizationName} no Mailroom`,
     text: `Hi ${fullName},\n\nYou have been invited to ${context.organizationName}${mailboxText}. This single-use link expires in 72 hours:\n\n${inviteUrl}\n\nIf you were not expecting this invitation, you can ignore this email.`,
   })
   if (sent.error) {

@@ -1,5 +1,6 @@
 import { Archive, FileText, Inbox, Send, ShieldAlert, Star, Trash2 } from "lucide-react"
 import type { Folder } from "./types"
+import { folderLabel } from "./folder-labels"
 
 const folderIcons: Record<string, typeof Inbox> = {
   inbox: Inbox,
@@ -25,7 +26,7 @@ export function MailNavigation({ folders, activeFolder, unreadCount, onFolderCha
         return (
           <button key={folder.id} type="button" className={`platform-nav-item ${activeFolder === folder.id ? "active" : ""}`} aria-current={activeFolder === folder.id ? "page" : undefined} onClick={() => onFolderChange(folder.id)}>
             <Icon aria-hidden="true" />
-            <span>{folder.name}</span>
+            <span>{folderLabel(folder)}</span>
             {folder.kind === "inbox" && !!unreadCount && <span className="folder-count">{unreadCount}</span>}
           </button>
         )

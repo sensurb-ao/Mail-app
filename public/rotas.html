@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mapa de acesso — PinPoint</title>
+<meta name="description" content="Todas as rotas de acesso do sistema PinPoint: páginas, autenticação e API." />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" href="./pinpoint-icon.png" />
+<style>
+  :root {
+    --midnight: #0a1f35;
+    --petrol: #0e3447;
+    --jade: #2fa16e;
+    --mint: #32e6a0;
+    --canvas: #f4f8f7;
+    --surface: #ffffff;
+    --surface-soft: #f8fbfa;
+    --ink: #0a1f35;
+    --ink-soft: #29465a;
+    --muted: #667b8a;
+    --line: #d9e5e3;
+    --line-soft: #e8f0ee;
+    --danger: #c44b55;
+    --warning: #b07a1f;
+    --radius: 16px;
+    --shadow: 0 1px 2px rgba(10, 31, 53, .04), 0 18px 48px rgba(10, 31, 53, .06);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(ellipse 60% 30% at 50% -10%, rgba(47, 161, 110, .10), transparent 60%),
+      var(--canvas);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  button { font: inherit; cursor: pointer; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+  .page { width: min(100%, 1120px); margin: 0 auto; padding: 0 22px 64px; }
+
+  /* Header --------------------------------------------------------------- */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    margin: 22px 0 26px;
+    padding: 30px 32px 28px;
+    border-radius: 22px;
+    background:
+      radial-gradient(120% 90% at 95% -20%, rgba(50, 230, 160, .22), transparent 55%),
+      linear-gradient(140deg, #142a3b 0%, #0a1f35 55%, #0a2836 100%);
+    color: #fff;
+    box-shadow: 0 28px 60px rgba(10, 31, 53, .18);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -70px;
+    bottom: -110px;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    border: 1px solid rgba(50, 230, 160, .16);
+    box-shadow: 0 0 0 40px rgba(50, 230, 160, .04), 0 0 0 90px rgba(50, 230, 160, .03);
+    pointer-events: none;
+  }
+  .hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand img { height: 30px; width: auto; display: block; }
+  .brand span { font-size: 18px; font-weight: 700; letter-spacing: -.4px; }
+  .env-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 13px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    color: rgba(255, 255, 255, .88);
+    font-size: 12px;
+    font-weight: 600;
+    backdrop-filter: blur(6px);
+  }
+  .env-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px rgba(50, 230, 160, .8); }
+  .hero h1 { position: relative; z-index: 1; margin: 26px 0 8px; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -1.2px; font-weight: 750; }
+  .hero p { position: relative; z-index: 1; max-width: 660px; margin: 0; color: rgba(255, 255, 255, .72); font-size: 14.5px; line-height: 1.65; }
+  .hero-meta { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .14); color: rgba(255, 255, 255, .62); font-size: 12.5px; }
+  .hero-meta strong { color: #fff; font-weight: 600; }
+  .hero-meta code { color: var(--mint); font-size: 12.5px; }
+  .hero-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .hero-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 42px; padding: 0 16px;
+    border: 1px solid transparent; border-radius: 11px;
+    background: #fff; color: var(--midnight);
+    font-size: 13px; font-weight: 650; text-decoration: none;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .hero-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(0, 0, 0, .22); }
+  .hero-btn.ghost { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22); color: #fff; }
+  .hero-btn svg { width: 16px; height: 16px; }
+
+  /* Toolbar -------------------------------------------------------------- */
+  .toolbar {
+    position: sticky;
+    top: 10px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding: 10px;
+    border: 1px solid rgba(14, 52, 71, .08);
+    border-radius: 15px;
+    background: rgba(255, 255, 255, .88);
+    box-shadow: 0 8px 28px rgba(10, 31, 53, .06);
+    backdrop-filter: blur(12px);
+  }
+  .search {
+    display: flex; align-items: center; gap: 9px;
+    flex: 1 1 260px; min-width: 0;
+    min-height: 42px; padding: 0 13px;
+    border: 1px solid #e0eae8; border-radius: 10px;
+    background: #f8fbfa; color: var(--muted);
+    transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .search:focus-within { background: #fff; border-color: rgba(47, 161, 110, .55); box-shadow: 0 0 0 4px rgba(47, 161, 110, .10); }
+  .search svg { width: 17px; height: 17px; flex: 0 0 auto; }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13.5px; }
+  .search kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--muted); font-size: 10.5px; font-family: inherit; }
+  .tool-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 42px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: #fff; color: var(--ink-soft);
+    font-size: 12.5px; font-weight: 600;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .tool-btn:hover { border-color: var(--jade); color: var(--jade); }
+  .tool-btn svg { width: 15px; height: 15px; }
+  .count-note { margin-left: auto; padding-right: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+  /* Sections and routes -------------------------------------------------- */
+  .section { margin-bottom: 30px; scroll-margin-top: 94px; }
+  .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; margin-bottom: 12px; padding: 0 4px; }
+  .section-head h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+  .section-head p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .section-count { margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #e9f6f1; color: #1f7f5c; font-size: 11px; font-weight: 700; }
+  .routes { display: grid; gap: 8px; }
+  .route {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 20px;
+    padding: 15px 16px 14px;
+    border: 1px solid rgba(14, 52, 71, .08);
+    border-radius: 13px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(10, 31, 53, .03);
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+  }
+  .route:hover { border-color: rgba(47, 161, 110, .35); box-shadow: 0 10px 26px rgba(10, 31, 53, .07); transform: translateY(-1px); }
+  .route-main { min-width: 0; }
+  .route-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .method {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 46px; height: 22px; padding: 0 7px;
+    border-radius: 6px;
+    background: #eef4f7; color: var(--petrol);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px; font-weight: 700; letter-spacing: .04em;
+  }
+  .method.get { background: #e7f5ef; color: #1f7f5c; }
+  .method.post { background: #e9f1fb; color: #2c5f97; }
+  .method.patch { background: #fdf3e3; color: #8a6122; }
+  .method.delete { background: #fbebed; color: #a93f49; }
+  .path {
+    min-width: 0;
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .path em { color: var(--jade); font-style: normal; }
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-soft);
+    color: var(--ink-soft);
+    font-size: 10.5px; font-weight: 650; letter-spacing: .01em;
+    white-space: nowrap;
+  }
+  .badge.public { border-color: #d3e0ea; background: #eef4f8; color: #29465a; }
+  .badge.super { border-color: #efdcc4; background: #fcf5ea; color: #8a6122; }
+  .badge.admin { border-color: #cfe6da; background: #ebf6f1; color: #1f6b4d; }
+  .badge.user { border-color: #d5e4f5; background: #edf4fc; color: #2c5f97; }
+  .badge.token { border-color: #e3d7ef; background: #f6f0fb; color: #6a4590; }
+  .badge.system { border-color: #e1e7ec; background: #f2f5f7; color: #4e6474; }
+  .route p { margin: 7px 0 0; max-width: 760px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+  .route p strong { color: var(--ink-soft); font-weight: 600; }
+  .route-actions { display: flex; align-items: center; gap: 6px; align-self: center; }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 34px; padding: 0 11px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; color: var(--ink-soft);
+    font-size: 11.5px; font-weight: 600; text-decoration: none;
+    transition: border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .icon-btn:hover { border-color: var(--jade); color: var(--jade); background: #fbfefc; }
+  .icon-btn svg { width: 14px; height: 14px; }
+  .hint {
+    display: flex; gap: 10px;
+    margin: 0 0 24px;
+    padding: 13px 15px;
+    border: 1px solid #d9e9e3;
+    border-radius: 12px;
+    background: #f2faf7;
+    color: #2c5b4a;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .hint svg { width: 16px; height: 16px; flex: 0 0 auto; margin-top: 1px; color: var(--jade); }
+  .hint code { padding: 1px 5px; border-radius: 4px; background: rgba(47, 161, 110, .10); font-size: 12px; }
+
+  .empty {
+    display: none;
+    padding: 44px 20px;
+    border: 1px dashed var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .empty strong { display: block; margin-bottom: 4px; color: var(--ink-soft); font-size: 15px; }
+
+  footer {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    margin-top: 36px; padding-top: 18px;
+    border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 12px;
+  }
+  footer a { color: var(--ink-soft); font-weight: 600; text-decoration: none; }
+  footer a:hover { color: var(--jade); }
+
+  /* Toast ---------------------------------------------------------------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; z-index: 50;
+    display: flex; align-items: center; gap: 9px;
+    padding: 11px 15px;
+    border-radius: 10px;
+    background: var(--midnight); color: #fff;
+    font-size: 12.5px; font-weight: 500;
+    box-shadow: 0 16px 40px rgba(10, 31, 53, .28);
+    opacity: 0; transform: translate(-50%, 10px);
+    transition: opacity .18s ease, transform .18s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast svg { width: 15px; height: 15px; color: var(--mint); }
+
+  [hidden] { display: none !important; }
+
+  @media (max-width: 720px) {
+    .page { padding: 0 14px 48px; }
+    .hero { margin-top: 14px; padding: 22px 20px; border-radius: 18px; }
+    .hero h1 { margin-top: 20px; }
+    .toolbar { top: 6px; }
+    .count-note { display: none; }
+    .route { grid-template-columns: 1fr; }
+    .route-actions { justify-content: flex-start; }
+    .path { font-size: 12px; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .hero { background: #fff; color: var(--ink); box-shadow: none; border: 1px solid var(--line); }
+    .hero p, .hero-meta { color: var(--muted); }
+    .hero-meta strong, .hero-meta code { color: var(--ink); }
+    .hero-actions, .toolbar, .route-actions, .toast { display: none !important; }
+    .route { break-inside: avoid; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <img src="./brand/pinpoint-simbolo-menta.svg" alt="" width="23" height="31" />
+        <span>PinPoint</span>
+      </div>
+      <span class="env-chip"><span class="dot"></span><span id="env-label">Ambiente</span></span>
+    </div>
+
+    <h1>Mapa de acesso</h1>
+    <p>Todas as rotas do sistema PinPoint num único lugar. Abra as páginas, copie os endereços ou consulte os endpoints da API e as permissões exigidas.</p>
+
+    <div class="hero-meta">
+      <span>Base: <code id="origin-label">—</code></span>
+      <span><strong id="pages-count">0</strong> páginas</span>
+      <span><strong id="api-count">0</strong> endpoints de API</span>
+      <span>Idioma: <strong>Português (pt-PT)</strong></span>
+    </div>
+
+    <div class="hero-actions">
+      <a class="hero-btn" href="./" id="login-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Abrir início de sessão
+      </a>
+      <a class="hero-btn ghost" href="#paginas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Ver páginas
+      </a>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="filter" type="search" placeholder="Filtrar por rota, descrição ou permissão…" autocomplete="off" spellcheck="false" aria-label="Filtrar rotas" />
+      <kbd>/</kbd>
+    </label>
+    <button type="button" class="tool-btn" id="copy-all">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      Copiar todas
+    </button>
+    <span class="count-note" id="visible-count">—</span>
+  </div>
+
+  <div class="hint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+    <span>As rotas com <code>{token}</code>, <code>{memberId}</code> ou <code>{attachmentId}</code> são dinâmicas: substitua o valor entre chavetas por um identificador real. Os endpoints de API exigem sessão válida; abertos diretamente no browser devolvem um JSON de erro de autenticação.</span>
+  </div>
+
+  <!-- Páginas ------------------------------------------------------------- -->
+  <section class="section" id="paginas" aria-labelledby="paginas-title">
+    <div class="section-head">
+      <h2 id="paginas-title">Páginas e acessos</h2>
+      <p>Interfaces do sistema e fluxos de entrada.</p>
+      <span class="section-count" data-section-count="pages">0</span>
+    </div>
+
+    <div class="routes" data-section="pages">
+      <article class="route" data-search="início login entrar sessão raiz workspace público">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/">/</span>
+            <span class="badge public">Público</span>
+          </div>
+          <p>Início de sessão do espaço de trabalho. Depois de autenticado, encaminha automaticamente para <strong>/admin</strong>, <strong>/mail</strong> ou <strong>/platform/setup</strong> conforme o perfil.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="plataforma super admin login entrar restrito">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/platform/login">/platform/login</span>
+            <span class="badge public">Público</span>
+          </div>
+          <p>Início de sessão privado da plataforma. Só contas registadas em <strong>platform_admins</strong> conseguem entrar e seguir para o provisionamento.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/platform/login">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="provisionamento organizações criar super admin setup">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/platform/setup">/platform/setup</span>
+            <span class="badge super">Super Admin</span>
+          </div>
+          <p>Área de provisionamento: criar organizações, definir o domínio e convidar o primeiro administrador. Sem sessão válida redireciona para <strong>/platform/login</strong>.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/platform/setup">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="administração organização admin pessoas endereços atividade definições">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/admin">/admin</span>
+            <span class="badge admin">Administrador</span>
+          </div>
+          <p>Administração da organização: pessoas, endereços, métricas, atividade e definições. Apenas metadados — o conteúdo das mensagens nunca é exposto. Sem sessão redireciona para <strong>/</strong>.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/admin">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="correio caixa mensagens inbox mail utilizador">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/mail">/mail</span>
+            <span class="badge user">Membro com caixa</span>
+          </div>
+          <p>Correio da organização. Exige um membro com caixa de e-mail ativa e atribuída. Administradores sem caixa veem um estado informativo com ligação para <strong>/admin</strong>.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/mail">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="convite aceitar ativar conta token">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/invite/{token}">/invite/<em>{token}</em></span>
+            <span class="badge token">Token</span>
+          </div>
+          <p>Aceitação de convite: o membro define a palavra-passe e ativa a conta e o endereço reservado. O token é enviado por e-mail e expira ao fim de 72 horas.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/invite/EXEMPLO">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="reposição repor palavra-passe password reset segurança">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/auth/reset-password">/auth/reset-password</span>
+            <span class="badge token">Sessão de recuperação</span>
+          </div>
+          <p>Definir uma nova palavra-passe depois de abrir a ligação de recuperação enviada por e-mail. Sem sessão de recuperação apresenta instruções para pedir uma nova ligação.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/auth/reset-password">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="callback autenticação oauth sessão código next sistema">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/auth/callback?code={code}&amp;next={destino}">/auth/callback?code=<em>{code}</em>&amp;next=<em>{destino}</em></span>
+            <span class="badge system">Sistema</span>
+          </div>
+          <p>Callback de autenticação: troca o código do Supabase por uma sessão e segue para o destino interno indicado em <strong>next</strong> (por omissão, <strong>/</strong>).</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/auth/callback?code=EXEMPLO&amp;next=/">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="terminar sessão sair signout post">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method post">POST</span>
+            <span class="path" data-path="/auth/signout?next={destino}">/auth/signout?next=<em>{destino}</em></span>
+            <span class="badge system">Sessão ativa</span>
+          </div>
+          <p>Termina a sessão e responde com um redirecionamento 303 para <strong>next</strong> (destino interno) ou para <strong>/</strong>. É submetido por formulário, não por navegação direta.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="mapa rotas acesso documentação este ficheiro html">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/rotas.html">/rotas.html</span>
+            <span class="badge public">Público</span>
+          </div>
+          <p>Este mapa de acesso autónomo, com todas as rotas, permissões e ligações diretas. Pode ser guardado ou impresso sem depender da aplicação.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/rotas.html">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- API ----------------------------------------------------------------- -->
+  <section class="section" id="api" aria-labelledby="api-title">
+    <div class="section-head">
+      <h2 id="api-title">API</h2>
+      <p>Endpoints internos consumidos pela aplicação.</p>
+      <span class="section-count" data-section-count="api">0</span>
+    </div>
+
+    <div class="routes" data-section="api">
+      <article class="route" data-search="api plataforma organizações listar get super admin">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/api/platform/organizations">/api/platform/organizations</span>
+            <span class="badge super">Super Admin</span>
+          </div>
+          <p>Lista as organizações com contagens de pessoas e endereços. Apenas metadados.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/api/platform/organizations">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api plataforma organizações criar post super admin convite">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method post">POST</span>
+            <span class="path" data-path="/api/platform/organizations">/api/platform/organizations</span>
+            <span class="badge super">Super Admin</span>
+          </div>
+          <p>Cria uma organização, gera o domínio e envia o convite ao primeiro administrador.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api admin visão geral métricas overview get">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/api/admin/overview">/api/admin/overview</span>
+            <span class="badge admin">Administrador</span>
+          </div>
+          <p>Resumo da organização: membros, convites, caixas, estado do domínio e atividade recente.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/api/admin/overview">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api admin domínios verificar dns post domínio">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method post">POST</span>
+            <span class="path" data-path="/api/admin/domains">/api/admin/domains</span>
+            <span class="badge admin">Administrador</span>
+          </div>
+          <p>Atualiza e verifica o estado do domínio partilhado da organização no Resend.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api admin caixas mailbox listar get endereços">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/api/admin/mailboxes">/api/admin/mailboxes</span>
+            <span class="badge admin">Administrador</span>
+          </div>
+          <p>Lista as caixas de e-mail da organização e respetiva atribuição.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/api/admin/mailboxes">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api admin caixas mailbox criar post endereço">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method post">POST</span>
+            <span class="path" data-path="/api/admin/mailboxes">/api/admin/mailboxes</span>
+            <span class="badge admin">Administrador</span>
+          </div>
+          <p>Cria uma nova caixa de e-mail no domínio da organização.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api admin convites criar post convidar pessoa">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method post">POST</span>
+            <span class="path" data-path="/api/admin/invitations">/api/admin/invitations</span>
+            <span class="badge admin">Administrador</span>
+          </div>
+          <p>Cria o convite, reserva ou cria a caixa e envia o e-mail de ativação ao novo membro.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api admin convites revogar cancelar delete">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method delete">DELETE</span>
+            <span class="path" data-path="/api/admin/invitations">/api/admin/invitations</span>
+            <span class="badge admin">Administrador</span>
+          </div>
+          <p>Revoga um convite pendente e liberta o endereço reservado.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api admin membros member atualizar patch suspender repor palavra-passe">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method patch">PATCH</span>
+            <span class="path" data-path="/api/admin/members/{memberId}">/api/admin/members/<em>{memberId}</em></span>
+            <span class="badge admin">Administrador</span>
+          </div>
+          <p>Atualiza um membro: suspender, reativar, repor o acesso ou alterar a caixa atribuída.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api admin definições nome organização post settings">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method post">POST</span>
+            <span class="path" data-path="/api/admin/settings">/api/admin/settings</span>
+            <span class="badge admin">Administrador</span>
+          </div>
+          <p>Atualiza as definições da organização, como o nome apresentado aos membros.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api convite consultar get token público">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/api/invitations/{token}">/api/invitations/<em>{token}</em></span>
+            <span class="badge token">Token</span>
+          </div>
+          <p>Consulta os dados públicos do convite: nome, organização, função e endereço reservado.</p>
+        </div>
+        <div class="route-actions">
+          <a class="icon-btn" data-open href="/api/invitations/EXEMPLO">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api convite aceitar ativar post token palavra-passe">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method post">POST</span>
+            <span class="path" data-path="/api/invitations/{token}">/api/invitations/<em>{token}</em></span>
+            <span class="badge token">Token</span>
+          </div>
+          <p>Aceita o convite, define a palavra-passe e ativa a conta e a caixa de e-mail.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api correio enviar mensagem send post">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method post">POST</span>
+            <span class="path" data-path="/api/mail/send">/api/mail/send</span>
+            <span class="badge user">Membro com caixa</span>
+          </div>
+          <p>Envia uma mensagem através da caixa ativa, com destinatários, anexos e associação a conversa.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api correio rascunhos drafts guardar post">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method post">POST</span>
+            <span class="path" data-path="/api/mail/drafts">/api/mail/drafts</span>
+            <span class="badge user">Membro com caixa</span>
+          </div>
+          <p>Guarda ou atualiza um rascunho com destinatários, corpo e anexos.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api correio anexos attachment descarregar get">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method get">GET</span>
+            <span class="path" data-path="/api/mail/attachments/{attachmentId}">/api/mail/attachments/<em>{attachmentId}</em></span>
+            <span class="badge user">Membro com caixa</span>
+          </div>
+          <p>Descarrega um anexo de uma mensagem, com validação de acesso à caixa e à organização.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+
+      <article class="route" data-search="api webhook resend receber correio entrada eventos assinatura">
+        <div class="route-main">
+          <div class="route-line">
+            <span class="method post">POST</span>
+            <span class="path" data-path="/api/webhooks/resend">/api/webhooks/resend</span>
+            <span class="badge system">Assinatura Resend</span>
+          </div>
+          <p>Recebe mensagens e eventos do Resend, valida a assinatura e entrega o correio na caixa correta.</p>
+        </div>
+        <div class="route-actions">
+          <button type="button" class="icon-btn" data-copy>Copiar</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <div class="empty" id="empty">
+    <strong>Sem resultados</strong>
+    Nenhuma rota corresponde ao filtro. Experimente outro termo, como <em>admin</em>, <em>mail</em> ou <em>convite</em>.
+  </div>
+
+  <footer>
+    <span>PinPoint · Mapa de acesso interno · <span id="year">2026</span></span>
+    <span><a href="./">Início de sessão</a> · <a href="./rotas.html">Atualizar esta página</a></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toast-text">Copiado</span>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var isFile = window.location.protocol === "file:";
+  var origin = isFile ? "http://localhost:3000" : window.location.origin;
+  var isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname) || isFile;
+
+  document.getElementById("origin-label").textContent = origin;
+  document.getElementById("env-label").textContent = isLocal ? "Ambiente local" : "Ambiente de produção";
+  if (isFile) {
+    document.getElementById("env-label").textContent = "Ficheiro local · use o servidor";
+  }
+
+  // Keep links usable when the file is opened directly from disk.
+  if (isFile) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-path]"), function (node) {
+      var href = node.getAttribute("data-path");
+      if (href) node.setAttribute("data-path", href);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("a[data-open]"), function (link) {
+      var path = link.getAttribute("href");
+      if (path && path.charAt(0) === "/") link.setAttribute("href", origin + path);
+    });
+    document.getElementById("login-link").setAttribute("href", origin + "/");
+    Array.prototype.forEach.call(document.querySelectorAll('footer a[href^="./"]'), function (link) {
+      var suffix = link.getAttribute("href").replace(/^\.\//, "/");
+      link.setAttribute("href", origin + suffix);
+    });
+  }
+
+  function absolute(path) {
+    if (!path) return origin;
+    if (/^https?:\/\//i.test(path)) return path;
+    return origin + (path.charAt(0) === "/" ? path : "/" + path);
+  }
+
+  // Counts ---------------------------------------------------------------
+  var pages = document.querySelectorAll('[data-section="pages"] .route');
+  var api = document.querySelectorAll('[data-section="api"] .route');
+  document.getElementById("pages-count").textContent = String(pages.length);
+  document.getElementById("api-count").textContent = String(api.length);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-section-count]"), function (chip) {
+    var key = chip.getAttribute("data-section-count");
+    chip.textContent = String((key === "pages" ? pages : api).length);
+  });
+
+  var year = new Date().getFullYear();
+  document.getElementById("year").textContent = String(year);
+
+  // Copy helpers ---------------------------------------------------------
+  var toast = document.getElementById("toast");
+  var toastText = document.getElementById("toast-text");
+  var toastTimer = null;
+
+  function showToast(message) {
+    toastText.textContent = message;
+    toast.classList.add("show");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { toast.classList.remove("show"); }, 1900);
+  }
+
+  function copy(text, message) {
+    function done() { showToast(message || "Copiado para a área de transferência"); }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+    function fallback() {
+      var area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand("copy"); done(); } catch (error) { showToast("Não foi possível copiar"); }
+      document.body.removeChild(area);
+    }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (button) {
+    button.addEventListener("click", function () {
+      var route = button.closest(".route");
+      var node = route && route.querySelector("[data-path]");
+      if (!node) return;
+      copy(absolute(node.getAttribute("data-path")), "Rota copiada");
+    });
+  });
+
+  var copyAll = document.getElementById("copy-all");
+  if (copyAll) {
+    copyAll.addEventListener("click", function () {
+      var lines = ["PinPoint — Mapa de acesso", "Base: " + origin, ""];
+      Array.prototype.forEach.call(document.querySelectorAll("#paginas .route, #api .route"), function (route) {
+        var node = route.querySelector("[data-path]");
+        if (!node) return;
+        lines.push(absolute(node.getAttribute("data-path")));
+      });
+      copy(lines.join("\n"), "Todas as rotas copiadas");
+    });
+  }
+
+  // Filter ---------------------------------------------------------------
+  var input = document.getElementById("filter");
+  var empty = document.getElementById("empty");
+  var visible = document.getElementById("visible-count");
+  var allRoutes = Array.prototype.slice.call(document.querySelectorAll(".route"));
+
+  function normalize(value) {
+    return (value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+
+  function applyFilter() {
+    var term = normalize(input.value.trim());
+    var shown = 0;
+    allRoutes.forEach(function (route) {
+      var haystack = normalize(route.textContent + " " + (route.getAttribute("data-search") || ""));
+      var match = !term || haystack.indexOf(term) !== -1;
+      route.hidden = !match;
+      if (match) shown += 1;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".section"), function (section) {
+      var sectionRoutes = section.querySelectorAll(".route");
+      if (!sectionRoutes.length) return;
+      var any = Array.prototype.some.call(sectionRoutes, function (route) { return !route.hidden; });
+      if (term) section.hidden = !any;
+    });
+    empty.style.display = shown === 0 && term ? "block" : "none";
+    visible.textContent = shown + (shown === 1 ? " rota visível" : " rotas visíveis");
+  }
+
+  input.addEventListener("input", applyFilter);
+  document.addEventListener("keydown", function (event) {
+    var tag = (event.target && event.target.tagName) || "";
+    if (event.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA") {
+      event.preventDefault();
+      input.focus();
+      input.select();
+    }
+    if (event.key === "Escape" && document.activeElement === input && input.value) {
+      input.value = "";
+      applyFilter();
+    }
+  });
+
+  applyFilter();
+})();
+</script>
+</body>
+</html>

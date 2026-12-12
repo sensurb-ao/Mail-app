@@ -14,6 +14,7 @@ export default async function MailPage() {
         fullName: context.fullName,
         email: context.email,
         organizationName: context.organizationName,
+        role: (context.role === "admin" ? "admin" : "user") as "admin" | "user",
       }}
       mailbox={context.mailbox}
     />

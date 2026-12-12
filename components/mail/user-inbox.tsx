@@ -1,18 +1,25 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { FormEvent, MouseEvent } from "react"
 import useSWR from "swr"
 import { useRouter } from "next/navigation"
-import { Search } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
+import { RefreshCw, Search } from "lucide-react"
 import { MailComposer } from "./mail-composer"
 import { MailLayout } from "./mail-layout"
 import { MessageList } from "./message-list"
 import { MessageReader } from "./message-reader"
+import { folderLabel } from "./folder-labels"
 import type { Attachment, Composer, Email, Folder, InboxIdentity, Mailbox } from "./types"
 
-const client = createClient()
+const AUTO_SYNC_MS = 60_000
+
+type InboxPayload = {
+  folders: Folder[]
+  activeFolderId: string
+  emails: Email[]
+  unreadCount: number
+}
 
 export function UserInbox({ identity, mailbox }: { identity: InboxIdentity; mailbox: Mailbox }) {
   const router = useRouter()
@@ -23,31 +30,78 @@ export function UserInbox({ identity, mailbox }: { identity: InboxIdentity; mail
   const [query, setQuery] = useState("")
   const [notice, setNotice] = useState("")
   const [busy, setBusy] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  const [syncedAt, setSyncedAt] = useState<Date | null>(null)
+  const syncingRef = useRef(false)
 
-  const { data: folders = [] } = useSWR<Folder[]>(["mail-folders", mailbox.id], async () => {
-    const { data, error } = await client.from("email_folders").select("id,name,kind").eq("mailbox_id", mailbox.id).order("created_at")
-    if (error) throw error
-    return data ?? []
-  })
-  const activeFolder = folderId || folders.find((folder) => folder.kind === "inbox")?.id || ""
+  const { data, error, isLoading, mutate } = useSWR<InboxPayload>(["mail-inbox", mailbox.id, folderId], async () => {
+    const response = await fetch(`/api/mail/inbox${folderId ? `?folder=${encodeURIComponent(folderId)}` : ""}`, { cache: "no-store" })
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.error || "Não foi possível carregar a caixa de e-mail.")
+    return result as InboxPayload
+  }, { refreshInterval: AUTO_SYNC_MS, keepPreviousData: true })
+
+  const folders = data?.folders ?? []
+  const emails = data?.emails ?? []
+  const activeFolder = data?.activeFolderId ?? folderId
   const currentFolder = folders.find((folder) => folder.id === activeFolder)
-  const { data: emails = [], error, isLoading, mutate } = useSWR<Email[]>(activeFolder ? ["mail-emails", mailbox.id, activeFolder, currentFolder?.kind] : null, async () => {
-    let request = client.from("emails").select("id,sender_email,recipients,subject,body_text,body_html,direction,status,is_read,is_starred,created_at,thread_id").eq("mailbox_id", mailbox.id)
-    request = currentFolder?.kind === "starred" ? request.eq("is_starred", true) : request.eq("folder_id", activeFolder)
-    const { data, error } = await request.order("created_at", { ascending: false }).limit(100)
-    if (error) throw error
-    return data ?? []
+  const unreadCount = data?.unreadCount ?? 0
+
+  const { data: attachments = [] } = useSWR<Attachment[]>(selected ? ["mail-attachments", mailbox.id, selected.id] : null, async () => {
+    const response = await fetch(`/api/mail/messages/${selected!.id}`, { cache: "no-store" })
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.error || "Não foi possível carregar os anexos.")
+    return (result.attachments ?? []) as Attachment[]
   })
-  const { data: attachments = [] } = useSWR<Attachment[]>(selected ? ["mail-attachments", selected.id] : null, async () => {
-    const { data, error } = await client.from("email_attachments").select("id,file_name,content_type,size_bytes").eq("email_id", selected!.id).order("created_at")
-    if (error) throw error
-    return data ?? []
-  })
+
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
     if (!needle) return emails
-    return emails.filter((email) => `${email.subject} ${email.sender_email} ${email.body_text}`.toLowerCase().includes(needle))
+    return emails.filter((email) => `${email.subject} ${email.sender_email} ${email.recipients?.join(" ") ?? ""} ${email.body_text}`.toLowerCase().includes(needle))
   }, [emails, query])
+
+  const syncMailbox = useCallback(async (silent = false) => {
+    if (syncingRef.current) return
+    syncingRef.current = true
+    setSyncing(true)
+    try {
+      const response = await fetch("/api/mail/sync", { method: "POST" })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        if (!silent) setNotice(result.error || "Não foi possível sincronizar o correio recebido.")
+        return
+      }
+      setSyncedAt(new Date())
+      const imported = Number(result.imported || 0)
+      if (imported > 0) {
+        setNotice(imported === 1 ? "1 nova mensagem recebida." : `${imported} novas mensagens recebidas.`)
+        await mutate()
+      } else if (!silent) {
+        setNotice("A caixa está atualizada.")
+      }
+    } catch {
+      if (!silent) setNotice("Não foi possível contactar o serviço de correio.")
+    } finally {
+      syncingRef.current = false
+      setSyncing(false)
+    }
+  }, [mutate])
+
+  useEffect(() => {
+    if (currentFolder?.kind !== "inbox") return
+    void syncMailbox(true)
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void syncMailbox(true)
+    }, AUTO_SYNC_MS)
+    function onVisibilityChange() {
+      if (document.visibilityState === "visible") void syncMailbox(true)
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener("visibilitychange", onVisibilityChange)
+    }
+  }, [currentFolder?.kind, syncMailbox])
 
   function openComposer(initial: Composer = {}) {
     setComposer(initial)
@@ -97,32 +151,49 @@ export function UserInbox({ identity, mailbox }: { identity: InboxIdentity; mail
     }
   }
 
+  async function patchMessage(id: string, body: Record<string, unknown>) {
+    const response = await fetch(`/api/mail/messages/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(result.error || "Não foi possível actualizar a mensagem.")
+  }
+
   async function selectEmail(email: Email) {
     setSelected(email)
     if (email.is_read) return
-    const { error: updateError } = await client.from("emails").update({ is_read: true }).eq("id", email.id)
-    if (updateError) return
-    setSelected({ ...email, is_read: true })
-    await mutate()
+    try {
+      await patchMessage(email.id, { action: "read" })
+      setSelected({ ...email, is_read: true })
+      await mutate()
+    } catch {
+      setNotice("Não foi possível marcar a mensagem como lida.")
+    }
   }
 
   async function toggleStar(email: Email) {
     const next = !email.is_starred
-    const { error: updateError } = await client.from("emails").update({ is_starred: next }).eq("id", email.id)
-    if (updateError) { setNotice("Não foi possível actualizar a mensagem."); return }
-    await mutate()
-    if (selected?.id === email.id) setSelected({ ...email, is_starred: next })
+    try {
+      await patchMessage(email.id, { action: "star", starred: next })
+      if (selected?.id === email.id) setSelected({ ...email, is_starred: next })
+      await mutate()
+    } catch {
+      setNotice("Não foi possível actualizar a mensagem.")
+    }
   }
 
   async function moveMessage(kind: "archive" | "spam" | "trash") {
     if (!selected) return
-    const folder = folders.find((item) => item.kind === kind)
-    if (!folder) return
-    const { error: updateError } = await client.from("emails").update({ folder_id: folder.id }).eq("id", selected.id)
-    if (updateError) { setNotice("Não foi possível mover a mensagem."); return }
-    setSelected(null)
-    setNotice(`Mensagem movida para ${ {archive:"arquivo",spam:"spam",trash:"lixo"}[kind] || kind }.`)
-    await mutate()
+    try {
+      await patchMessage(selected.id, { action: "move", folder: kind })
+      setSelected(null)
+      setNotice(`Mensagem movida para ${ {archive:"arquivo",spam:"spam",trash:"lixo"}[kind] || kind }.`)
+      await mutate()
+    } catch {
+      setNotice("Não foi possível mover a mensagem.")
+    }
   }
 
   async function signOut() {
@@ -131,8 +202,12 @@ export function UserInbox({ identity, mailbox }: { identity: InboxIdentity; mail
   }
 
   const displayBody = selected?.body_text || selected?.body_html?.replace(/<[^>]*>/g, " ") || "Esta mensagem não tem conteúdo de texto."
-  const folderName = currentFolder?.name || "Entrada"
-  const unreadCount = emails.filter((email) => !email.is_read).length
+  const folderName = currentFolder ? folderLabel(currentFolder) : "Entrada"
+  const syncLabel = syncing
+    ? "A sincronizar com o servidor…"
+    : syncedAt
+      ? `Atualizado às ${syncedAt.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`
+      : "Receção automática ativa"
 
   return (
     <MailLayout
@@ -144,17 +219,36 @@ export function UserInbox({ identity, mailbox }: { identity: InboxIdentity; mail
       selected={Boolean(selected)}
       onSignOut={signOut}
       onCompose={() => openComposer()}
-      onFolderChange={(id) => { setFolderId(id); setSelected(null) }}
+      onFolderChange={(id) => { setFolderId(id); setSelected(null); setNotice("") }}
     >
-      <div className="inbox-toolbar">
-        <div><p className="eyebrow">A SUA CAIXA DE E-MAIL</p><h1>{folderName}</h1></div>
-        <label className="search-box"><Search aria-hidden="true" /><span className="sr-only">Pesquisar mensagens</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pesquisar mensagens" /></label>
+      <div className="mail-toolbar">
+        <div className="mail-toolbar-heading">
+          <p className="eyebrow">{mailbox.email}</p>
+          <div className="mail-title-line">
+            <h1>{folderName}</h1>
+            <span className="mail-count">{visible.length}</span>
+          </div>
+          <p className={`mail-sync-line ${syncing ? "syncing" : ""}`}><span className="mail-sync-dot" aria-hidden="true" />{syncLabel}</p>
+        </div>
+        <div className="mail-toolbar-actions">
+          <label className="search-box mail-search">
+            <Search aria-hidden="true" />
+            <span className="sr-only">Pesquisar mensagens</span>
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pesquisar mensagens" />
+          </label>
+          <button type="button" className="mail-icon-button" onClick={() => syncMailbox(false)} disabled={syncing} title="Sincronizar agora" aria-label="Sincronizar agora">
+            <RefreshCw aria-hidden="true" className={syncing ? "spin" : ""} />
+          </button>
+        </div>
       </div>
+
       {notice && <p className="inline-notice" role="status">{notice}</p>}
-      <div className={`message-columns ${selected ? "has-selected" : ""}`}>
-        <MessageList emails={visible} selectedId={selected?.id ?? null} isLoading={isLoading} error={error} folderName={folderName} mailboxEmail={mailbox.email} onSelect={selectEmail} onToggleStar={toggleStar} />
+
+      <div className={`mail-panes ${selected ? "has-selected" : ""}`}>
+        <MessageList emails={visible} selectedId={selected?.id ?? null} isLoading={isLoading && !data} error={!data ? error : undefined} folderName={folderName} mailboxEmail={mailbox.email} onSelect={selectEmail} onToggleStar={toggleStar} />
         <MessageReader selected={selected} attachments={attachments} mailbox={mailbox} displayBody={displayBody} onBack={() => setSelected(null)} onMove={moveMessage} onToggleStar={toggleStar} onOpenComposer={openComposer} />
       </div>
+
       <MailComposer open={composeOpen} composer={composer} mailbox={mailbox} busy={busy} onClose={() => setComposeOpen(false)} onSubmit={submitMessage} onSaveDraft={saveDraft} />
     </MailLayout>
   )

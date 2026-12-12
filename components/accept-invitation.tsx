@@ -3,6 +3,8 @@
 import { FormEvent, useState } from "react"
 import useSWR from "swr"
 import { useRouter } from "next/navigation"
+import { Eye, EyeOff, LogIn } from "lucide-react"
+import { AuthLockup, AuthShell } from "@/components/shared/auth-shell"
 
 type Invitation = { name: string; mailbox: string | null; role: "admin" | "user"; organization: string }
 
@@ -10,6 +12,7 @@ export function AcceptInvitation({ token }: { token: string }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState("")
+  const [reveal, setReveal] = useState(false)
   const { data, error, isLoading } = useSWR<Invitation>(`/api/invitations/${encodeURIComponent(token)}`, async (url: string) => {
     const response = await fetch(url, { cache: "no-store" })
     const result = await response.json()
@@ -19,10 +22,9 @@ export function AcceptInvitation({ token }: { token: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const formElement = event.currentTarget
     setPending(true)
     setNotice("")
-    const form = new FormData(formElement)
+    const form = new FormData(event.currentTarget)
     try {
       const response = await fetch(`/api/invitations/${encodeURIComponent(token)}`, {
         method: "POST",
@@ -31,7 +33,7 @@ export function AcceptInvitation({ token }: { token: string }) {
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || "Não foi possível activar esta conta.")
-      setNotice("Conta activada. Inicie sessão para continuar.")
+      setNotice("Conta activada. A redireccionar para o início de sessão…")
       router.push("/")
       router.refresh()
     } catch (cause) {
@@ -42,25 +44,50 @@ export function AcceptInvitation({ token }: { token: string }) {
   }
 
   return (
-    <main className="platform-login">
-      <section className="login-card" aria-labelledby="invite-title">
-        <img className="brand-mark" src="/pinpoint-icon.png" alt="Pinpoint" width={36} height={36} />
-        <p className="eyebrow">MAILROOM · CONVITE</p>
-        <h1 id="invite-title">Active a sua conta</h1>
-        {isLoading && <p className="login-subtitle">A verificar convite…</p>}
-        {error && <p className="form-error" role="alert">{error.message}</p>}
-        {data && <>
-          <p className="login-subtitle">{data.name}, defina uma palavra-passe para entrar em <strong>{data.organization}</strong>{data.mailbox ? <> e activar <strong>{data.mailbox}</strong></> : " como administrador"}.</p>
-          <form className="platform-form" onSubmit={submit}>
-            <label htmlFor="invite-password">Palavra-passe</label>
-            <input id="invite-password" name="password" type="password" minLength={12} maxLength={128} autoComplete="new-password" required />
-            <p className="field-help">Utilize pelo menos 12 caracteres.</p>
+    <AuthShell>
+      <AuthLockup />
+      <p className="auth-eyebrow">Convite</p>
+      <h1 className="auth-heading">Active a sua conta</h1>
+      {isLoading && <div className="auth-intro"><p>A verificar o seu convite…</p></div>}
+      {error && <p className="form-error" role="alert">{error.message}</p>}
+      {data && (
+        <>
+          <div className="auth-intro">
+            <p>
+              Olá {data.name}. Defina uma palavra-passe para entrar em <strong>{data.organization}</strong>
+              {data.role === "admin" && data.mailbox
+                ? <> como administrador(a) e activar <strong>{data.mailbox}</strong></>
+                : data.mailbox
+                  ? <> e activar o endereço <strong>{data.mailbox}</strong></>
+                  : " como administrador(a)"}.
+            </p>
+          </div>
+          <form className="auth-form" onSubmit={submit}>
+            <div className="auth-field">
+              <label htmlFor="invite-password">Palavra-passe</label>
+              <div className="auth-input">
+                <input id="invite-password" name="password" type={reveal ? "text" : "password"} minLength={12} maxLength={128} autoComplete="new-password" placeholder="Mínimo 12 caracteres" required />
+                <button
+                  type="button"
+                  className="auth-reveal"
+                  onClick={() => setReveal((value) => !value)}
+                  aria-label={reveal ? "Ocultar palavra-passe" : "Mostrar palavra-passe"}
+                  title={reveal ? "Ocultar palavra-passe" : "Mostrar palavra-passe"}
+                >
+                  {reveal ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                </button>
+              </div>
+              <span className="field-help">Utilize pelo menos 12 caracteres.</span>
+            </div>
             {notice && <p role="status" className="inline-notice">{notice}</p>}
-            <button className="primary-action" type="submit" disabled={pending}>{pending ? "A activar…" : "Activar conta"}</button>
+            <button className="auth-submit" type="submit" disabled={pending}>
+              <LogIn aria-hidden="true" />
+              {pending ? "A activar…" : "Activar conta"}
+            </button>
           </form>
-        </>}
-        <a className="text-action setup-back" href="/">Voltar ao início de sessão</a>
-      </section>
-    </main>
+        </>
+      )}
+      <p className="auth-footnote"><a href="/">Voltar ao início de sessão</a></p>
+    </AuthShell>
   )
 }

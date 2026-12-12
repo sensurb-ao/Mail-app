@@ -3,8 +3,8 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: "Mailroom — E-mail seguro para organizações",
-  description: "E-mail empresarial isolado por organização, com provisionamento de domínios, convites de equipa e caixas privadas.",
+  title: "PinPoint — Correio seguro para organizações",
+  description: "Correio empresarial isolado por organização, com provisionamento de domínios, convites de equipa e caixas privadas.",
   icons: {
     icon: [
       { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
@@ -17,11 +17,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f4f8f7' },
-    { media: '(prefers-color-scheme: dark)', color: '#0a1f35' },
-  ],
+  colorScheme: 'light',
+  themeColor: '#f4f8f7',
 }
 
 export default function RootLayout({

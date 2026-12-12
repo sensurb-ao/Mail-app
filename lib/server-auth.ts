@@ -95,7 +95,7 @@ export async function getUserMailboxContext(requestedMailboxId?: string) {
   const context = await getWorkspaceContext()
   if (context.error) return { error: context.error, status: context.status ?? 503 }
   if (!context.user) return { error: "Autenticação necessária", status: 401 as const }
-  if (!context.membership || context.membership.role !== "user") return { error: "Acesso à caixa de e-mail negado.", status: 403 as const }
+  if (!context.membership) return { error: "Acesso à caixa de e-mail negado.", status: 403 as const }
 
   const { data: mailbox, error } = await context.supabase
     .from("mailboxes")
@@ -107,7 +107,7 @@ export async function getUserMailboxContext(requestedMailboxId?: string) {
     .maybeSingle()
 
   if (error) return { error: "Não foi possível verificar o acesso à caixa de e-mail.", status: 503 as const }
-  if (!mailbox) return { error: "Caixa de e-mail não atribuída", status: 404 as const }
+  if (!mailbox) return { error: "Ainda não existe uma caixa de e-mail atribuída à sua conta. Peça ao administrador da organização.", status: 404 as const }
   if (requestedMailboxId && requestedMailboxId !== mailbox.id) return { error: "Acesso à caixa de e-mail negado.", status: 403 as const }
 
   return {
@@ -117,6 +117,7 @@ export async function getUserMailboxContext(requestedMailboxId?: string) {
     fullName: context.membership.full_name,
     email: context.membership.personal_email,
     organizationName: getOrganizationName(context.membership),
+    role: context.membership.role as "admin" | "user",
     mailbox,
   }
 }

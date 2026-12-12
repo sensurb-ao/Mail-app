@@ -2,6 +2,8 @@
 
 import { FormEvent, useState } from "react"
 import { useRouter } from "next/navigation"
+import { AtSign, Eye, EyeOff, LogIn } from "lucide-react"
+import { AuthLockup, AuthShell } from "@/components/shared/auth-shell"
 import { createClient } from "@/lib/supabase/client"
 
 export function PlatformAdminLogin() {
@@ -10,6 +12,7 @@ export function PlatformAdminLogin() {
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [pending, setPending] = useState(false)
+  const [reveal, setReveal] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -26,22 +29,43 @@ export function PlatformAdminLogin() {
   }
 
   return (
-    <main className="platform-login">
-      <section className="login-card" aria-labelledby="platform-login-title">
-        <img className="brand-mark" src="/pinpoint-icon.png" alt="Pinpoint" width={36} height={36} />
-        <p className="eyebrow">ACESSO RESTRITO</p>
-        <h1 id="platform-login-title">Provisionamento da plataforma</h1>
-        <p className="login-subtitle">Área privada do super administrador da plataforma. A gestão de organizações e caixas de e-mail acontece dentro de cada organização.</p>
-        <form className="platform-form" onSubmit={submit}>
-          <label htmlFor="platform-login-email">E-mail</label>
-          <input id="platform-login-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+    <AuthShell>
+      <AuthLockup />
+      <p className="auth-eyebrow">Acesso restrito</p>
+      <h1 className="auth-heading">Administração da plataforma</h1>
+      <div className="auth-intro">
+        <p>Área privada para provisionamento de organizações. A gestão de pessoas e correio acontece dentro de cada organização.</p>
+      </div>
+      <form className="auth-form" onSubmit={submit}>
+        <div className="auth-field">
+          <label htmlFor="platform-login-email">Email</label>
+          <div className="auth-input">
+            <input id="platform-login-email" type="email" autoComplete="username" placeholder="admin@pinpoint.co.ao" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <AtSign aria-hidden="true" />
+          </div>
+        </div>
+        <div className="auth-field">
           <label htmlFor="platform-login-password">Palavra-passe</label>
-          <input id="platform-login-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="primary-action" type="submit" disabled={pending}>{pending ? "A entrar…" : "Entrar como super admin"}</button>
-        </form>
-        <p className="login-footnote">O acesso é limitado a contas de administrador da plataforma provisionadas separadamente.</p>
-      </section>
-    </main>
+          <div className="auth-input">
+            <input id="platform-login-password" type={reveal ? "text" : "password"} autoComplete="current-password" placeholder="••••••••" value={password} onChange={(event) => setPassword(event.target.value)} required />
+            <button
+              type="button"
+              className="auth-reveal"
+              onClick={() => setReveal((value) => !value)}
+              aria-label={reveal ? "Ocultar palavra-passe" : "Mostrar palavra-passe"}
+              title={reveal ? "Ocultar palavra-passe" : "Mostrar palavra-passe"}
+            >
+              {reveal ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="auth-submit" type="submit" disabled={pending}>
+          <LogIn aria-hidden="true" />
+          {pending ? "A entrar…" : "Entrar"}
+        </button>
+      </form>
+      <p className="auth-footnote">Acesso limitado a administradores da plataforma.</p>
+    </AuthShell>
   )
 }

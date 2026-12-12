@@ -2,6 +2,18 @@ import { Archive, ArrowLeft, Forward, Inbox, Mail, Paperclip, Reply, ShieldAlert
 import type { Attachment, Composer, Email, Mailbox } from "./types"
 import { LocalTime } from "@/components/shared/local-time"
 
+function displayName(value: string) {
+  const raw = (value || "").trim()
+  if (!raw) return "Remetente desconhecido"
+  const named = raw.match(/^"?([^"<]+)"?\s*</)
+  if (named?.[1]) return named[1].trim()
+  if (raw.includes("@")) {
+    const local = raw.split("@")[0]
+    return local.replace(/[._-]+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
+  }
+  return raw
+}
+
 export function MessageReader({ selected, attachments, mailbox, displayBody, onBack, onMove, onToggleStar, onOpenComposer }: {
   selected: Email | null
   attachments: Attachment[]
@@ -12,40 +24,87 @@ export function MessageReader({ selected, attachments, mailbox, displayBody, onB
   onToggleStar: (email: Email) => void
   onOpenComposer: (initial?: Composer) => void
 }) {
+  if (!selected) {
+    return (
+      <section className="mail-detail" aria-label="Mensagem selecionada">
+        <div className="mail-detail-placeholder">
+          <span className="mail-detail-placeholder-icon"><Inbox aria-hidden="true" /></span>
+          <strong>Selecione uma mensagem para ler</strong>
+          <p>Escolha uma mensagem da lista para ver o conteúdo aqui.</p>
+        </div>
+      </section>
+    )
+  }
+
+  const fromLabel = selected.direction === "outgoing"
+    ? `Para: ${selected.recipients?.join(", ") || mailbox.email}`
+    : displayName(selected.sender_email)
+  const fromEmail = selected.direction === "outgoing" ? mailbox.email : selected.sender_email
+  const direction = selected.status === "draft" ? "Rascunho" : selected.direction === "outgoing" ? "Enviada" : "Recebida"
+
   return (
-    <section className="message-detail" aria-label="Mensagem seleccionada">
-      {selected ? <>
-        <div className="detail-toolbar">
-          <button type="button" className="link-action" onClick={onBack}><ArrowLeft aria-hidden="true" /> Voltar à lista</button>
-          <div className="detail-actions">
-            <button type="button" className="icon-action" aria-label="Arquivar mensagem" title="Arquivar" onClick={() => onMove("archive")}><Archive /></button>
-            <button type="button" className="icon-action" aria-label="Marcar como spam" title="Marcar como spam" onClick={() => onMove("spam")}><ShieldAlert /></button>
-            <button type="button" className="icon-action" aria-label="Mover para o lixo" title="Mover para o lixo" onClick={() => onMove("trash")}><Trash2 /></button>
-            <button type="button" className={`star-button ${selected.is_starred ? "starred" : ""}`} aria-label={selected.is_starred ? "Remover estrela" : "Destacar mensagem"} onClick={() => onToggleStar(selected)}><Star fill={selected.is_starred ? "currentColor" : "none"} /></button>
+    <section className="mail-detail" aria-label="Mensagem selecionada">
+      <div className="mail-detail-toolbar">
+        <button type="button" className="mail-back" onClick={onBack}><ArrowLeft aria-hidden="true" /> Voltar</button>
+        <div className="mail-detail-actions">
+          <button type="button" className="mail-action" aria-label="Arquivar mensagem" title="Arquivar" onClick={() => onMove("archive")}><Archive aria-hidden="true" /></button>
+          <button type="button" className="mail-action" aria-label="Marcar como spam" title="Marcar como spam" onClick={() => onMove("spam")}><ShieldAlert aria-hidden="true" /></button>
+          <button type="button" className="mail-action danger" aria-label="Mover para o lixo" title="Mover para o lixo" onClick={() => onMove("trash")}><Trash2 aria-hidden="true" /></button>
+          <button type="button" className={`mail-action ${selected.is_starred ? "starred" : ""}`} aria-label={selected.is_starred ? "Remover estrela" : "Destacar mensagem"} title={selected.is_starred ? "Remover estrela" : "Destacar"} onClick={() => onToggleStar(selected)}><Star aria-hidden="true" fill={selected.is_starred ? "currentColor" : "none"} /></button>
+        </div>
+      </div>
+
+      <div className="mail-detail-title">
+        <h2>{selected.subject || "(sem assunto)"}</h2>
+        <span className={`mail-direction ${selected.status === "draft" ? "draft" : selected.direction}`}>{direction}</span>
+      </div>
+
+      <div className="mail-detail-head">
+        <span className="mail-avatar" aria-hidden="true">{fromLabel.replace(/^Para:\s*/, "").slice(0, 1).toUpperCase()}</span>
+        <div className="mail-detail-from">
+          <strong>{fromLabel}</strong>
+          <span>{fromEmail}</span>
+        </div>
+        <div className="mail-detail-date">
+          <LocalTime value={selected.created_at} format="date" />
+          <LocalTime value={selected.created_at} format="time" />
+        </div>
+      </div>
+      <p className="mail-to-line">Para: {selected.recipients?.join(", ") || mailbox.email}</p>
+
+      <pre className="mail-body">{displayBody}</pre>
+
+      {!!attachments.length && (
+        <div className="mail-attachments">
+          <p>Anexos <span>{attachments.length}</span></p>
+          <div className="mail-attachment-grid">
+            {attachments.map((attachment) => (
+              <a key={attachment.id} href={`/api/mail/attachments/${attachment.id}`} target="_blank" rel="noreferrer">
+                <span className="mail-attachment-icon"><Paperclip aria-hidden="true" /></span>
+                <span className="mail-attachment-name">{attachment.file_name}</span>
+                <small>{Math.ceil(attachment.size_bytes / 1024)} KB</small>
+              </a>
+            ))}
           </div>
         </div>
-        <h2>{selected.subject || "(sem assunto)"}</h2>
-        <div className="message-meta"><strong>{selected.sender_email}</strong><LocalTime value={selected.created_at} /></div>
-        <p className="message-to">Para: {selected.recipients?.join(", ") || mailbox.email}</p>
-        <pre className="message-body">{displayBody}</pre>
-        {!!attachments.length && <div className="attachment-list"><p>Anexos</p>{attachments.map((attachment) => (
-          <a key={attachment.id} href={`/api/mail/attachments/${attachment.id}`} target="_blank" rel="noreferrer"><Paperclip aria-hidden="true" /><span>{attachment.file_name}</span><small>{Math.ceil(attachment.size_bytes / 1024)} KB</small></a>
-        ))}</div>}
-        {selected.status === "draft" ? (
-          <div className="reply-actions"><button type="button" className="btn btn-secondary" onClick={() => onOpenComposer({ to: selected.recipients?.join(", "), subject: selected.subject, text: selected.body_text, threadId: selected.thread_id ?? undefined, emailId: selected.id })}><Mail aria-hidden="true" /> Editar rascunho</button></div>
-        ) : (
-          <div className="reply-actions">
-            <button type="button" className="btn btn-secondary" onClick={() => onOpenComposer({ to: selected.sender_email, subject: selected.subject.toLowerCase().startsWith("re:") ? selected.subject : `Re: ${selected.subject}`, threadId: selected.thread_id ?? undefined })}><Reply aria-hidden="true" /> Responder</button>
-            <button type="button" className="btn btn-secondary" onClick={() => onOpenComposer({ subject: `Fwd: ${selected.subject}`, text: `
+      )}
+
+      {selected.status === "draft" ? (
+        <div className="mail-reply-actions">
+          <button type="button" className="btn btn-primary" onClick={() => onOpenComposer({ to: selected.recipients?.join(", "), subject: selected.subject, text: selected.body_text, threadId: selected.thread_id ?? undefined, emailId: selected.id })}><Mail aria-hidden="true" /> Editar rascunho</button>
+        </div>
+      ) : (
+        <div className="mail-reply-actions">
+          <button type="button" className="btn btn-primary" onClick={() => onOpenComposer({ to: selected.direction === "outgoing" ? selected.recipients?.join(", ") : selected.sender_email, subject: selected.subject.toLowerCase().startsWith("re:") ? selected.subject : `Re: ${selected.subject}`, threadId: selected.thread_id ?? undefined })}><Reply aria-hidden="true" /> Responder</button>
+          <button type="button" className="btn btn-secondary" onClick={() => onOpenComposer({ subject: `Fwd: ${selected.subject}`, text: `
 
 ---------- Mensagem reencaminhada ----------
 De: ${selected.sender_email}
 Assunto: ${selected.subject}
 
 ${displayBody}` })}><Forward aria-hidden="true" /> Reencaminhar</button>
-          </div>
-        )}
-      </> : <div className="detail-placeholder"><Inbox aria-hidden="true" /><strong>Seleccione uma mensagem para ler</strong><p>Escolha uma mensagem da lista para ver o conteúdo aqui.</p></div>}
+        </div>
+      )}
     </section>
   )
 }
