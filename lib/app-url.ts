@@ -1,4 +1,4 @@
-const PRODUCTION_APP_URL = "https://email.pinpoint.co.ao"
+import { PUBLIC_APP_URL } from "@/lib/supabase/public-defaults"
 
 function trimOrigin(value: string) {
   return value.replace(/\/$/, "")
@@ -17,7 +17,7 @@ export function isProductionRuntime() {
 export function getPublicAppUrl(request?: Request) {
   const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL
   if (configured?.trim()) return trimOrigin(configured.trim())
-  if (isProductionRuntime()) return PRODUCTION_APP_URL
+  if (isProductionRuntime()) return PUBLIC_APP_URL
   if (request) return new URL(request.url).origin
   return "http://localhost:3000"
 }

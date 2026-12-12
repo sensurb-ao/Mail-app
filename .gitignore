@@ -16,9 +16,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
+# env files (keep .env.production committed — public values only, needed for CF build)
 .env*
 !.env.example
+!.env.production
 
 # vercel
 .vercel

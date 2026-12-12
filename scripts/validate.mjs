@@ -57,12 +57,14 @@ const requiredFiles = [
   "wrangler.jsonc",
   "open-next.config.ts",
   "lib/supabase/env.ts",
+  "lib/supabase/public-defaults.ts",
   "lib/supabase/client.ts",
   "lib/supabase/server.ts",
   "lib/app-url.ts",
   "lib/transactional-email.ts",
   "app/api/mail/settings/route.ts",
   ".env.example",
+  ".env.production",
 ]
 for (const file of requiredFiles) {
   if (existsSync(join(root, file))) ok(`ficheiro ${file}`)

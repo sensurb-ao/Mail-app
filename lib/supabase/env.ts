@@ -1,12 +1,23 @@
-function read(name: string) {
-  const value = process.env[name]?.trim()
-  return value || ""
-}
+import {
+  PUBLIC_APP_URL,
+  PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  PUBLIC_SUPABASE_URL,
+} from "@/lib/supabase/public-defaults"
 
-/** Public Supabase values safe for the browser. Required in production builds and Worker vars. */
+/**
+ * IMPORTANT: Next only inlines env vars with static access
+ * (`process.env.NEXT_PUBLIC_FOO`), never `process.env[name]`.
+ */
 export function getSupabasePublicEnv() {
-  const url = read("NEXT_PUBLIC_SUPABASE_URL") || read("SUPABASE_URL")
-  const key = read("NEXT_PUBLIC_SUPABASE_ANON_KEY") || read("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+  const url =
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+    process.env.SUPABASE_URL?.trim() ||
+    PUBLIC_SUPABASE_URL
+
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
   if (!url || !key) {
     throw new Error(
@@ -15,4 +26,12 @@ export function getSupabasePublicEnv() {
   }
 
   return { url, key }
+}
+
+export function getPublicAppOrigin() {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.APP_URL?.trim() ||
+    PUBLIC_APP_URL
+  )
 }
