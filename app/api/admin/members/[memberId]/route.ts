@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
-import { Resend } from "resend"
+import { absoluteAppUrl } from "@/lib/app-url"
 import { getAdminContext } from "@/lib/server-auth"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { sendPasswordResetEmail } from "@/lib/transactional-email"
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ memberId: string }> }) {
   const context = await getAdminContext()
@@ -85,24 +86,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ me
 
   if (action === "reset") {
     if (!process.env.RESEND_API_KEY || !process.env.RESEND_EMAIL_DOMAIN) return NextResponse.json({ error: "O envio de e-mail não está configurado." }, { status: 503 })
-    const redirectTo = new URL("/auth/callback?next=/auth/reset-password", request.url).toString()
+    const redirectTo = absoluteAppUrl("/auth/callback?next=/auth/reset-password", request)
     const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email: member.personal_email, options: { redirectTo } })
     const actionLink = data?.properties?.action_link
     if (error || !actionLink) return NextResponse.json({ error: "Não foi possível criar uma ligação segura de reposição." }, { status: 502 })
-    const resend = new Resend(process.env.RESEND_API_KEY)
-    const sent = await resend.emails.send({
-      from: `Mailroom <no-reply@${process.env.RESEND_EMAIL_DOMAIN}>`,
-      to: [member.personal_email],
-      subject: "Reposição da palavra-passe do Mailroom",
-      text: `Olá ${member.full_name},
-
-Use esta ligação segura para definir uma nova palavra-passe:
-
-${actionLink}
-
-Se não pediu esta reposição, pode ignorar este e-mail.`,
-    })
-    if (sent.error) return NextResponse.json({ error: "Não foi possível entregar o e-mail de reposição." }, { status: 502 })
+    const sent = await sendPasswordResetEmail({ to: member.personal_email, fullName: member.full_name, actionLink })
+    if (!sent.ok) return NextResponse.json({ error: "Não foi possível entregar o e-mail de reposição." }, { status: 502 })
     await admin.from("audit_logs").insert({ organization_id: context.organizationId, actor_user_id: context.user.id, action: "member.password_reset_sent", resource_type: "organization_member", resource_id: member.id })
     return NextResponse.json({ ok: true })
   }

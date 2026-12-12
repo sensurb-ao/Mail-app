@@ -1,11 +1,12 @@
 import { createBrowserClient } from "@supabase/ssr"
+import { getSupabasePublicEnv } from "@/lib/supabase/env"
 
 let browserClient: ReturnType<typeof createBrowserClient> | undefined
 
 export function createClient() {
-  browserClient ??= createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-  )
+  if (!browserClient) {
+    const { url, key } = getSupabasePublicEnv()
+    browserClient = createBrowserClient(url, key)
+  }
   return browserClient
 }

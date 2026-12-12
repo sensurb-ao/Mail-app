@@ -1,25 +1,48 @@
-import type { ReactNode } from "react"
-import type { Folder, InboxIdentity, Mailbox } from "./types"
+"use client"
+
+import { useState, type ReactNode } from "react"
+import type { Folder, InboxIdentity } from "./types"
 import { MailHeader } from "./mail-header"
 import { MailSidebar } from "./mail-sidebar"
 
-export function MailLayout({ identity, mailbox, folders, activeFolder, unreadCount, selected, onSignOut, onCompose, onFolderChange, children }: {
+export function MailLayout({ identity, folders, activeFolder, unreadCount, selected, query, syncing, onQueryChange, onSync, onOpenSettings, onSignOut, onCompose, onFolderChange, children }: {
   identity: InboxIdentity
-  mailbox: Mailbox
   folders: Folder[]
   activeFolder: string
   unreadCount: number
   selected: boolean
+  query: string
+  syncing: boolean
+  onQueryChange: (value: string) => void
+  onSync: () => void
+  onOpenSettings: () => void
   onSignOut: () => void
   onCompose: () => void
   onFolderChange: (folderId: string) => void
   children: ReactNode
 }) {
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+
   return (
-    <main className="platform-shell mail-workspace">
-      <MailHeader identity={identity} onSignOut={onSignOut} />
+    <main className={`platform-shell mail-workspace ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
+      <MailHeader
+        identity={identity}
+        query={query}
+        syncing={syncing}
+        onQueryChange={onQueryChange}
+        onSync={onSync}
+        onToggleSidebar={() => setSidebarOpen((value) => !value)}
+        onOpenSettings={onOpenSettings}
+        onSignOut={onSignOut}
+      />
       <div className="inbox-layout">
-        <MailSidebar mailbox={mailbox} folders={folders} activeFolder={activeFolder} unreadCount={unreadCount} onCompose={onCompose} onFolderChange={onFolderChange} />
+        <MailSidebar
+          folders={folders}
+          activeFolder={activeFolder}
+          unreadCount={unreadCount}
+          onCompose={onCompose}
+          onFolderChange={onFolderChange}
+        />
         <section className={`inbox-main ${selected ? "message-open" : ""}`}>{children}</section>
       </div>
     </main>

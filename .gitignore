@@ -34,3 +34,6 @@ next-env.d.ts
 
 # Local runtime-validation artifacts
 .tsupgrader/
+
+# Supabase CLI temp
+supabase/.temp/

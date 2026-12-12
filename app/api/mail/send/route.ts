@@ -3,6 +3,7 @@ import { Resend } from "resend"
 import { getUserMailboxContext } from "@/lib/server-auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { downloadMailAttachments, getFiles, parseRecipients, removeMailAttachments, storeMailAttachments } from "@/lib/mail-storage"
+import { normalizeMailBody } from "@/lib/mail-body"
 
 export const runtime = "nodejs"
 
@@ -16,15 +17,17 @@ export async function POST(request: Request) {
   const cc = parseRecipients(form.get("cc")) ?? []
   const bcc = parseRecipients(form.get("bcc")) ?? []
   const subject = String(form.get("subject") ?? "").trim()
-  const text = String(form.get("text") ?? "")
+  const body = normalizeMailBody(form.get("text"), form.get("html"))
   const threadId = String(form.get("threadId") ?? "") || null
   const emailId = String(form.get("emailId") ?? "") || null
   let files: File[]
   try { files = getFiles(form) } catch (cause) { return NextResponse.json({ error: cause instanceof Error ? cause.message : "Invalid attachments." }, { status: 400 }) }
-  if (!mailboxId || !to || !to.length || !subject || subject.length > 250 || !text.trim() || text.length > 100_000) return NextResponse.json({ error: "Enter a subject, message, and at least one valid recipient." }, { status: 400 })
-  if (form.get("cc") && !cc.length) return NextResponse.json({ error: "Check the CC addresses." }, { status: 400 })
-  if (form.get("bcc") && !bcc.length) return NextResponse.json({ error: "Check the BCC addresses." }, { status: 400 })
+  if (!mailboxId || !to || !to.length || !subject || subject.length > 250) return NextResponse.json({ error: "Indique o assunto, a mensagem e pelo menos um destinatário válido." }, { status: 400 })
+  if (!body.ok) return NextResponse.json({ error: body.error }, { status: 400 })
+  if (form.get("cc") && !cc.length) return NextResponse.json({ error: "Verifique os endereços em Cc." }, { status: 400 })
+  if (form.get("bcc") && !bcc.length) return NextResponse.json({ error: "Verifique os endereços em Bcc." }, { status: 400 })
   if (!process.env.RESEND_API_KEY) return NextResponse.json({ error: "Resend is not configured." }, { status: 503 })
+  const { text, html } = body
 
   if (mailbox.id !== mailboxId || mailbox.organization_id !== organizationId) return NextResponse.json({ error: "Mailbox access denied." }, { status: 403 })
   const admin = createAdminClient()
@@ -57,11 +60,11 @@ export async function POST(request: Request) {
 
   let emailRow: { id: string }
   if (existingDraft) {
-    const { data, error } = await admin.from("emails").update({ thread_id: thread, folder_id: sentFolder.data.id, direction: "outgoing", sender_email: mailbox.email, recipients: to, cc, bcc, subject, body_text: text, status: "queued", sent_at: null }).eq("id", existingDraft.id).eq("mailbox_id", mailbox.id).eq("status", "draft").select("id").single()
+    const { data, error } = await admin.from("emails").update({ thread_id: thread, folder_id: sentFolder.data.id, direction: "outgoing", sender_email: mailbox.email, recipients: to, cc, bcc, subject, body_text: text, body_html: html ?? "", status: "queued", sent_at: null }).eq("id", existingDraft.id).eq("mailbox_id", mailbox.id).eq("status", "draft").select("id").single()
     if (error || !data) return NextResponse.json({ error: "Draft could not be queued for sending." }, { status: 409 })
     emailRow = data
   } else {
-    const { data, error } = await admin.from("emails").insert({ organization_id: mailbox.organization_id, mailbox_id: mailbox.id, thread_id: thread, folder_id: sentFolder.data.id, direction: "outgoing", sender_email: mailbox.email, recipients: to, cc, bcc, subject, body_text: text, status: "queued" }).select("id").single()
+    const { data, error } = await admin.from("emails").insert({ organization_id: mailbox.organization_id, mailbox_id: mailbox.id, thread_id: thread, folder_id: sentFolder.data.id, direction: "outgoing", sender_email: mailbox.email, recipients: to, cc, bcc, subject, body_text: text, body_html: html ?? "", status: "queued" }).select("id").single()
     if (error || !data) return NextResponse.json({ error: "Message could not be queued." }, { status: 500 })
     emailRow = data
   }
@@ -80,6 +83,7 @@ export async function POST(request: Request) {
       ...(bcc.length ? { bcc } : {}),
       subject,
       text,
+      ...(html ? { html } : {}),
       ...(storedAttachments.length ? { attachments: storedAttachments.map((file) => ({ filename: file.fileName, content: file.content, contentType: file.contentType })) } : {}),
     }, { idempotencyKey: emailRow.id })
     if (result.error) throw new Error("Resend rejected the message.")

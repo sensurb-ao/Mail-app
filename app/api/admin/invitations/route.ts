@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server"
 import { createHash, randomBytes } from "node:crypto"
-import { Resend } from "resend"
 import { getAdminContext } from "@/lib/server-auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createMailbox, normalizeLocalPart } from "@/lib/mailboxes"
+import { sendInvitationEmail } from "@/lib/transactional-email"
 
 export async function POST(request: Request) {
   const context = await getAdminContext()
@@ -62,16 +62,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Não foi possível criar o convite." }, { status: 500 })
   }
 
-  const mailboxText = mailbox ? (role === "admin" ? ` como administrador(a) da organização e activar ${mailbox.email}` : ` e activar ${mailbox.email}`) : " como administrador(a) da organização"
-  const inviteUrl = new URL(`/invite/${token}`, request.url).toString()
-  const resend = new Resend(process.env.RESEND_API_KEY)
-  const sent = await resend.emails.send({
-    from: `Mailroom <no-reply@${process.env.RESEND_EMAIL_DOMAIN}>`,
-    to: [personalEmail],
-    subject: `Convite para ${context.organizationName} no Mailroom`,
-    text: `Hi ${fullName},\n\nYou have been invited to ${context.organizationName}${mailboxText}. This single-use link expires in 72 hours:\n\n${inviteUrl}\n\nIf you were not expecting this invitation, you can ignore this email.`,
+  const sent = await sendInvitationEmail({
+    to: personalEmail,
+    fullName,
+    organizationName: context.organizationName,
+    inviteToken: token,
+    mailboxEmail: mailbox?.email ?? null,
+    role,
+    request,
   })
-  if (sent.error) {
+  if (!sent.ok) {
     await admin.from("invitations").delete().eq("id", invitation.id)
     await discardCreatedMailbox()
     return NextResponse.json({ error: "O convite não foi entregue. Verifique o domínio de envio no Resend." }, { status: 502 })

@@ -26,8 +26,11 @@ export function LoginScreen() {
     setNotice("")
     const supabase = createClient()
     if (mode === "forgot") {
+      const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "")
+      const origin = configured
+        || (process.env.NODE_ENV === "production" ? "https://email.pinpoint.co.ao" : window.location.origin)
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: new URL("/auth/callback?next=/auth/reset-password", window.location.origin).toString(),
+        redirectTo: new URL("/auth/callback?next=/auth/reset-password", origin).toString(),
       })
       setPending(false)
       if (resetError) {

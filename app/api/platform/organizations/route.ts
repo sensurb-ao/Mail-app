@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto"
 import { NextResponse } from "next/server"
-import { Resend } from "resend"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getPlatformAdminContext } from "@/lib/server-auth"
+import { sendInvitationEmail } from "@/lib/transactional-email"
 
 export type PlatformOrganization = {
   id: string
@@ -86,15 +86,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Não foi possível criar o convite do administrador." }, { status: 500 })
   }
 
-  const inviteUrl = new URL(`/invite/${token}`, request.url).toString()
-  const resend = new Resend(process.env.RESEND_API_KEY)
-  const { error: deliveryError } = await resend.emails.send({
-    from: `Mailroom <no-reply@${process.env.RESEND_EMAIL_DOMAIN}>`,
-    to: [personalEmail],
-    subject: `Configurar ${organizationName} no Mailroom`,
-    text: `Hi ${fullName},\n\nYou have been invited to administer ${organizationName}. Open this private link within 72 hours to set your password:\n\n${inviteUrl}\n\nIf you were not expecting this invitation, you can ignore this email.`,
+  const sent = await sendInvitationEmail({
+    to: personalEmail,
+    fullName,
+    organizationName,
+    inviteToken: token,
+    mailboxEmail: null,
+    role: "admin",
+    request,
   })
-  if (deliveryError) {
+  if (!sent.ok) {
     await admin.from("invitations").delete().eq("organization_id", organization.id)
     await admin.from("organizations").delete().eq("id", organization.id)
     return NextResponse.json({ error: "O convite do administrador não foi entregue. Verifique o domínio de envio no Resend." }, { status: 502 })

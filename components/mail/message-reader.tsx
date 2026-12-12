@@ -1,6 +1,7 @@
 import { Archive, ArrowLeft, Forward, Inbox, Mail, Paperclip, Reply, ShieldAlert, Star, Trash2 } from "lucide-react"
 import type { Attachment, Composer, Email, Mailbox } from "./types"
 import { LocalTime } from "@/components/shared/local-time"
+import { sanitizeMailHtml } from "@/lib/mail-html"
 
 function displayName(value: string) {
   const raw = (value || "").trim()
@@ -29,8 +30,8 @@ export function MessageReader({ selected, attachments, mailbox, displayBody, onB
       <section className="mail-detail" aria-label="Mensagem selecionada">
         <div className="mail-detail-placeholder">
           <span className="mail-detail-placeholder-icon"><Inbox aria-hidden="true" /></span>
-          <strong>Selecione uma mensagem para ler</strong>
-          <p>Escolha uma mensagem da lista para ver o conteúdo aqui.</p>
+          <strong>Selecione uma mensagem</strong>
+          <p>Escolha uma mensagem da lista para ler, responder ou reencaminhar.</p>
         </div>
       </section>
     )
@@ -72,7 +73,11 @@ export function MessageReader({ selected, attachments, mailbox, displayBody, onB
       </div>
       <p className="mail-to-line">Para: {selected.recipients?.join(", ") || mailbox.email}</p>
 
-      <pre className="mail-body">{displayBody}</pre>
+      {selected.body_html?.trim() ? (
+        <div className="mail-body mail-body-html" dangerouslySetInnerHTML={{ __html: sanitizeMailHtml(selected.body_html) }} />
+      ) : (
+        <pre className="mail-body">{displayBody}</pre>
+      )}
 
       {!!attachments.length && (
         <div className="mail-attachments">
@@ -91,7 +96,7 @@ export function MessageReader({ selected, attachments, mailbox, displayBody, onB
 
       {selected.status === "draft" ? (
         <div className="mail-reply-actions">
-          <button type="button" className="btn btn-primary" onClick={() => onOpenComposer({ to: selected.recipients?.join(", "), subject: selected.subject, text: selected.body_text, threadId: selected.thread_id ?? undefined, emailId: selected.id })}><Mail aria-hidden="true" /> Editar rascunho</button>
+          <button type="button" className="btn btn-primary" onClick={() => onOpenComposer({ to: selected.recipients?.join(", "), subject: selected.subject, text: selected.body_html || selected.body_text, threadId: selected.thread_id ?? undefined, emailId: selected.id })}><Mail aria-hidden="true" /> Editar rascunho</button>
         </div>
       ) : (
         <div className="mail-reply-actions">

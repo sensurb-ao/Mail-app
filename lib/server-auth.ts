@@ -110,6 +110,20 @@ export async function getUserMailboxContext(requestedMailboxId?: string) {
   if (!mailbox) return { error: "Ainda não existe uma caixa de e-mail atribuída à sua conta. Peça ao administrador da organização.", status: 404 as const }
   if (requestedMailboxId && requestedMailboxId !== mailbox.id) return { error: "Acesso à caixa de e-mail negado.", status: 403 as const }
 
+  const meta = (context.user.user_metadata ?? {}) as {
+    avatar_path?: string | null
+    signature_html?: string | null
+    signature_text?: string | null
+  }
+
+  const { loadSignatureDocument } = await import("@/lib/profile-avatars")
+  const signature = await loadSignatureDocument(
+    context.membership.organization_id,
+    context.user.id,
+    typeof meta.signature_html === "string" ? meta.signature_html : null,
+    typeof meta.signature_text === "string" ? meta.signature_text : null,
+  )
+
   return {
     supabase: context.supabase,
     user: context.user,
@@ -118,6 +132,11 @@ export async function getUserMailboxContext(requestedMailboxId?: string) {
     email: context.membership.personal_email,
     organizationName: getOrganizationName(context.membership),
     role: context.membership.role as "admin" | "user",
-    mailbox,
+    avatarPath: typeof meta.avatar_path === "string" ? meta.avatar_path : null,
+    mailbox: {
+      ...mailbox,
+      signature_html: signature.html || null,
+      signature_text: signature.text || null,
+    },
   }
 }

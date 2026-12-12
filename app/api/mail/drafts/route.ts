@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { getUserMailboxContext } from "@/lib/server-auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getFiles, parseRecipients, removeMailAttachments, storeMailAttachments } from "@/lib/mail-storage"
+import { normalizeMailBody } from "@/lib/mail-body"
 
 export const runtime = "nodejs"
 
@@ -20,10 +21,13 @@ export async function POST(request: Request) {
   const cc = parseRecipients(form.get("cc"))
   const bcc = parseRecipients(form.get("bcc"))
   const subject = String(form.get("subject") ?? "").trim().slice(0, 250)
-  const text = String(form.get("text") ?? "")
+  const body = normalizeMailBody(form.get("text"), form.get("html"), { allowEmpty: true })
+  if (!body.ok) return NextResponse.json({ error: body.error }, { status: 400 })
+  const text = body.text
+  const html = body.html ?? ""
   let files: File[]
   try { files = getFiles(form) } catch (cause) { return NextResponse.json({ error: cause instanceof Error ? cause.message : "Invalid attachments." }, { status: 400 }) }
-  if (!mailboxId || text.length > 100_000 || (toText && !recipients) || (ccText && !cc) || (bccText && !bcc)) return NextResponse.json({ error: "Check the recipient addresses and message length." }, { status: 400 })
+  if (!mailboxId || (toText && !recipients) || (ccText && !cc) || (bccText && !bcc)) return NextResponse.json({ error: "Check the recipient addresses and message length." }, { status: 400 })
   if (mailbox.id !== mailboxId || mailbox.organization_id !== organizationId) return NextResponse.json({ error: "Mailbox access denied." }, { status: 403 })
   const admin = createAdminClient()
   if (threadId) {
@@ -35,11 +39,11 @@ export async function POST(request: Request) {
 
   let id: string
   if (emailId) {
-    const { data, error } = await admin.from("emails").update({ folder_id: folder.id, thread_id: threadId, direction: "outgoing", sender_email: mailbox.email, recipients: recipients ?? [], cc: cc ?? [], bcc: bcc ?? [], subject, body_text: text, status: "draft" }).eq("id", emailId).eq("mailbox_id", mailbox.id).eq("status", "draft").select("id").maybeSingle()
+    const { data, error } = await admin.from("emails").update({ folder_id: folder.id, thread_id: threadId, direction: "outgoing", sender_email: mailbox.email, recipients: recipients ?? [], cc: cc ?? [], bcc: bcc ?? [], subject, body_text: text, body_html: html, status: "draft" }).eq("id", emailId).eq("mailbox_id", mailbox.id).eq("status", "draft").select("id").maybeSingle()
     if (error || !data) return NextResponse.json({ error: "Draft not found or access denied." }, { status: 404 })
     id = data.id
   } else {
-    const { data, error } = await admin.from("emails").insert({ organization_id: mailbox.organization_id, mailbox_id: mailbox.id, folder_id: folder.id, thread_id: threadId, direction: "outgoing", sender_email: mailbox.email, recipients: recipients ?? [], cc: cc ?? [], bcc: bcc ?? [], subject, body_text: text, status: "draft" }).select("id").single()
+    const { data, error } = await admin.from("emails").insert({ organization_id: mailbox.organization_id, mailbox_id: mailbox.id, folder_id: folder.id, thread_id: threadId, direction: "outgoing", sender_email: mailbox.email, recipients: recipients ?? [], cc: cc ?? [], bcc: bcc ?? [], subject, body_text: text, body_html: html, status: "draft" }).select("id").single()
     if (error || !data) return NextResponse.json({ error: "Draft could not be saved." }, { status: 500 })
     id = data.id
   }

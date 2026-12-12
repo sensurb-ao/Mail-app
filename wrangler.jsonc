@@ -17,5 +17,16 @@
 	],
 	"observability": {
 		"enabled": true
+	},
+	// Public values only — required at Worker runtime and for OpenNext env bridging.
+	// Secrets (SUPABASE_SECRET_KEY, RESEND_API_KEY, …) must be set with `wrangler secret put`.
+	"vars": {
+		"NEXT_PUBLIC_SUPABASE_URL": "https://jtnjropejluwhnnqzzkn.supabase.co",
+		"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_l4lVrpD9EIRrlngWAiE7Xw_xFWoRFpX",
+		"SUPABASE_URL": "https://jtnjropejluwhnnqzzkn.supabase.co",
+		"NEXT_PUBLIC_APP_URL": "https://email.pinpoint.co.ao",
+		"APP_URL": "https://email.pinpoint.co.ao",
+		"RESEND_EMAIL_DOMAIN": "pinpoint.co.ao",
+		"NEXT_PUBLIC_APP_ENV": "production"
 	}
 }
