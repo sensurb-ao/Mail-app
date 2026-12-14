@@ -13,8 +13,8 @@ export async function POST(request: Request) {
   const fullName = typeof body?.fullName === "string" ? body.fullName.trim() : ""
   const personalEmail = typeof body?.personalEmail === "string" ? body.personalEmail.trim().toLowerCase() : ""
   const role = body?.role === "admin" ? "admin" : "user"
-  const newLocalPart = role === "user" ? normalizeLocalPart(body?.newLocalPart) : ""
-  const mailboxId = role === "user" && !newLocalPart && typeof body?.mailboxId === "string" && body.mailboxId ? body.mailboxId : null
+  const newLocalPart = normalizeLocalPart(body?.newLocalPart)
+  const mailboxId = !newLocalPart && typeof body?.mailboxId === "string" && body.mailboxId ? body.mailboxId : null
   if (fullName.length < 2 || fullName.length > 120) return NextResponse.json({ error: "Indique o nome completo da pessoa." }, { status: 400 })
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalEmail)) return NextResponse.json({ error: "Indique um e-mail pessoal válido." }, { status: 400 })
   if (role === "user" && !mailboxId && !newLocalPart) return NextResponse.json({ error: "Escolha ou crie o endereço de e-mail desta pessoa." }, { status: 400 })

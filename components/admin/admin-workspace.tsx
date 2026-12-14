@@ -88,9 +88,14 @@ export function AdminWorkspace({ identity }: { identity: AdminIdentity }) {
     return result.emailChanged ? "Membro actualizado. O novo e-mail poderá precisar de confirmação." : "Dados do membro actualizados."
   }, { fromDrawer: true })
 
-  function memberAction(memberId: string, name: string, action: "suspend" | "restore" | "reset") {
+  function memberAction(memberId: string, name: string, action: "suspend" | "restore" | "reset" | "remove") {
     if (action === "suspend" && !window.confirm(`Suspender o acesso de ${name}? A pessoa deixa de conseguir entrar.`)) return
+    if (action === "remove" && !window.confirm(`Remover a conta de ${name}? O endereço atribuído fica disponível e a conta é apagada caso não pertença a outra organização.`)) return
     void run(async () => {
+      if (action === "remove") {
+        await request("DELETE", `/api/admin/members/${memberId}`)
+        return `Conta de ${name} removida.`
+      }
       await request("PATCH", `/api/admin/members/${memberId}`, { action })
       return action === "reset" ? `Ligação de nova palavra-passe enviada a ${name}.` : action === "suspend" ? `Acesso de ${name} suspenso.` : `Acesso de ${name} restaurado.`
     }, { fromDrawer: true })

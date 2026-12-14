@@ -7,7 +7,8 @@ import { spawnSync } from "node:child_process"
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 
-const root = process.cwd()
+const rawRoot = process.cwd()
+const root = process.platform === "win32" ? rawRoot.replace(/^[a-z]:/, (match) => match.toUpperCase()) : rawRoot
 const failures = []
 const warnings = []
 

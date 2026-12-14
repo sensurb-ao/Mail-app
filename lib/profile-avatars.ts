@@ -1,7 +1,8 @@
 import "server-only"
 import { createAdminClient } from "@/lib/supabase/admin"
 
-const BUCKET = "profile-avatars"
+export const PROFILE_AVATAR_BUCKET = "profile-avatars"
+const BUCKET = PROFILE_AVATAR_BUCKET
 export const MAX_AVATAR_BYTES = 2 * 1024 * 1024
 const ALLOWED_IMAGES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"])
 

@@ -2,6 +2,7 @@ import "server-only"
 
 import { Resend } from "resend"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { isMissingSchemaError } from "@/lib/mail-trash"
 
 type AdminClient = ReturnType<typeof createAdminClient>
 
@@ -174,7 +175,7 @@ export async function storeInboundEmail(
       .eq("mailbox_id", mailbox.id)
       .eq("provider_message_id", providerEmailId)
       .maybeSingle()
-    if (tombstoneError) return { ok: false, error: "Não foi possível verificar a entrega duplicada.", status: 500 }
+    if (tombstoneError && !isMissingSchemaError(tombstoneError)) return { ok: false, error: "Não foi possível verificar a entrega duplicada.", status: 500 }
     if (tombstone) continue
 
     const { data: inbox, error: folderError } = await admin
@@ -280,7 +281,7 @@ export async function syncReceivedMailbox(admin: AdminClient, resend: Resend, ma
     .select("provider_message_id")
     .eq("mailbox_id", mailbox.id)
     .in("provider_message_id", candidates)
-  if (tombstoneError) return { ok: false as const, error: "Não foi possível verificar as mensagens eliminadas.", status: 500 }
+  if (tombstoneError && !isMissingSchemaError(tombstoneError)) return { ok: false as const, error: "Não foi possível verificar as mensagens eliminadas.", status: 500 }
   for (const row of tombstones ?? []) known.add((row as { provider_message_id: string }).provider_message_id)
 
   const missing = candidates.filter((id) => !known.has(id))

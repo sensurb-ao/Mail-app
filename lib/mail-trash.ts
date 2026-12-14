@@ -6,6 +6,33 @@ const ATTACHMENTS_BUCKET = "mail-attachments"
 
 type Admin = ReturnType<typeof createAdminClient>
 
+type PostgrestLikeError = {
+  code?: string | null
+  message?: string | null
+} | null | undefined
+
+let trashRetentionConfirmed = false
+
+export function isMissingSchemaError(error: PostgrestLikeError) {
+  if (!error) return false
+  if (error.code === "42703" || error.code === "42P01" || error.code === "PGRST204" || error.code === "PGRST205") {
+    return true
+  }
+  const msg = error.message ?? ""
+  return /does not exist|schema cache/i.test(msg)
+}
+
+export async function hasTrashRetentionColumns(admin: Admin) {
+  if (trashRetentionConfirmed) return true
+  const { error } = await admin.from("emails").select("deleted_at").limit(1)
+  if (!error) {
+    trashRetentionConfirmed = true
+    return true
+  }
+  if (isMissingSchemaError(error)) return false
+  return true
+}
+
 export function trashCutoffIso(days = TRASH_RETENTION_DAYS) {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
 }
@@ -61,6 +88,7 @@ export async function deleteMailboxEmails(admin: Admin, mailboxId: string, organ
  * Runs opportunistically whenever the mailbox is listed or emptied.
  */
 export async function purgeExpiredTrash(admin: Admin, mailboxId: string, organizationId: string) {
+  if (!(await hasTrashRetentionColumns(admin))) return 0
   const { data, error } = await admin
     .from("emails")
     .select("id")
@@ -75,12 +103,33 @@ export async function purgeExpiredTrash(admin: Admin, mailboxId: string, organiz
 }
 
 export async function emptyTrash(admin: Admin, mailboxId: string, organizationId: string) {
+  const supportsRetention = await hasTrashRetentionColumns(admin)
+  if (supportsRetention) {
+    const { data, error } = await admin
+      .from("emails")
+      .select("id")
+      .eq("mailbox_id", mailboxId)
+      .eq("organization_id", organizationId)
+      .not("deleted_at", "is", null)
+    if (error || !data?.length) return 0
+    const ids = data.map((row) => (row as { id: string }).id)
+    return deleteMailboxEmails(admin, mailboxId, organizationId, ids)
+  }
+
+  const { data: trashFolder } = await admin
+    .from("email_folders")
+    .select("id")
+    .eq("mailbox_id", mailboxId)
+    .eq("kind", "trash")
+    .maybeSingle()
+  if (!trashFolder?.id) return 0
+
   const { data, error } = await admin
     .from("emails")
     .select("id")
     .eq("mailbox_id", mailboxId)
     .eq("organization_id", organizationId)
-    .not("deleted_at", "is", null)
+    .eq("folder_id", trashFolder.id)
   if (error || !data?.length) return 0
   const ids = data.map((row) => (row as { id: string }).id)
   return deleteMailboxEmails(admin, mailboxId, organizationId, ids)

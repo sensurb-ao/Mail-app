@@ -1,7 +1,7 @@
 "use client"
 
 import { FormEvent, useMemo, useState } from "react"
-import { KeyRound, ShieldOff, ShieldCheck } from "lucide-react"
+import { KeyRound, ShieldOff, ShieldCheck, Trash2 } from "lucide-react"
 import { roleLabel, suggestLocalPart, type AdminMember, type AdminOverview } from "./admin-types"
 
 type Submit = (payload: Record<string, string>) => Promise<boolean>
@@ -92,7 +92,7 @@ export function InviteForm({ data, presetMailboxId, busy, onSubmit, onCancel }: 
         {(
           <fieldset className="field">
             <legend>Endereço de e-mail {role === "admin" ? <span className="muted-inline">(opcional)</span> : null}</legend>
-            <div className="segmented compact" role="radiogroup">
+            <div className={role === "admin" ? "segmented compact three" : "segmented compact"} role="radiogroup">
               <button type="button" role="radio" aria-checked={mode === "new"} className={mode === "new" ? "active" : ""} onClick={() => setMode("new")}>Criar novo</button>
               <button type="button" role="radio" aria-checked={mode === "existing"} className={mode === "existing" ? "active" : ""} disabled={!available.length} onClick={() => setMode("existing")}>Usar existente ({available.length})</button>
               {role === "admin" && <button type="button" role="radio" aria-checked={mode === "none"} className={mode === "none" ? "active" : ""} onClick={() => setMode("none")}>Sem e-mail</button>}
@@ -148,7 +148,7 @@ export function MemberForm({ data, member, isSelf, busy, onSubmit, onAction, onC
   isSelf: boolean
   busy: boolean
   onSubmit: Submit
-  onAction: (action: "suspend" | "restore" | "reset") => void
+  onAction: (action: "suspend" | "restore" | "reset" | "remove") => void
   onCancel: () => void
 }) {
   const available = useAvailableMailboxes(data, member.user_id)
@@ -190,6 +190,9 @@ export function MemberForm({ data, member, isSelf, busy, onSubmit, onAction, onC
               <ShieldCheck aria-hidden="true" /><span><strong>Restaurar acesso</strong><small>A pessoa volta a conseguir entrar.</small></span>
             </button>
           )}
+          <button type="button" className="action-row danger" disabled={busy || isSelf} onClick={() => onAction("remove")}>
+            <Trash2 aria-hidden="true" /><span><strong>Remover conta</strong><small>{isSelf ? "Não pode remover a sua própria conta." : "Remove o membro da organização, liberta o endereço e apaga a conta se não pertencer a outra organização."}</small></span>
+          </button>
         </section>
       </div>
       <DrawerFooter busy={busy} submitLabel="Guardar alterações" busyLabel="A guardar…" onCancel={onCancel} />

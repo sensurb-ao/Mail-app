@@ -3,6 +3,7 @@ import { Resend } from "resend"
 import { getPlatformAdminContext } from "@/lib/server-auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { normalizeDomain } from "@/lib/platform-settings"
+import { deleteOrganizationCompletely } from "@/lib/account-deletion"
 
 type DnsRecord = { record?: string; type?: string; status?: string; name?: string; value?: string }
 type State = "verified" | "failed" | "pending"
@@ -14,28 +15,14 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const context = await getPlatformAdminContext()
   if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status })
   const { organizationId } = await params
-  const admin = createAdminClient()
 
-  const { data: members } = await admin
-    .from("organization_members")
-    .select("user_id")
-    .eq("organization_id", organizationId)
+  const result = await deleteOrganizationCompletely(organizationId)
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status })
 
-  const { error } = await admin.from("organizations").delete().eq("id", organizationId)
-  if (error) return NextResponse.json({ error: "Não foi possível remover a organização." }, { status: 500 })
-
-  // Remove auth users that no longer belong to any organization (best-effort).
-  for (const member of members ?? []) {
-    const userId = (member as { user_id?: string }).user_id
-    if (!userId) continue
-    const { data: remaining } = await admin.from("organization_members").select("id").eq("user_id", userId).limit(1)
-    const { data: platformAdmin } = await admin.from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle()
-    if (!remaining?.length && !platformAdmin) {
-      await admin.auth.admin.deleteUser(userId).catch(() => undefined)
-    }
-  }
-
-  return NextResponse.json({ ok: true })
+  return NextResponse.json(
+    { ok: true, deletedUsersCount: result.deletedUsersCount, failedUsers: result.failedUsers },
+    { headers: { "Cache-Control": "no-store" } },
+  )
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ organizationId: string }> }) {

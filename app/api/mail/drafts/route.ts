@@ -26,25 +26,25 @@ export async function POST(request: Request) {
   const text = body.text
   const html = body.html ?? ""
   let files: File[]
-  try { files = getFiles(form) } catch (cause) { return NextResponse.json({ error: cause instanceof Error ? cause.message : "Invalid attachments." }, { status: 400 }) }
-  if (!mailboxId || (toText && !recipients) || (ccText && !cc) || (bccText && !bcc)) return NextResponse.json({ error: "Check the recipient addresses and message length." }, { status: 400 })
-  if (mailbox.id !== mailboxId || mailbox.organization_id !== organizationId) return NextResponse.json({ error: "Mailbox access denied." }, { status: 403 })
+  try { files = getFiles(form) } catch (cause) { return NextResponse.json({ error: cause instanceof Error ? cause.message : "Anexos inválidos." }, { status: 400 }) }
+  if (!mailboxId || (toText && !recipients) || (ccText && !cc) || (bccText && !bcc)) return NextResponse.json({ error: "Verifique os endereços dos destinatários e o conteúdo da mensagem." }, { status: 400 })
+  if (mailbox.id !== mailboxId || mailbox.organization_id !== organizationId) return NextResponse.json({ error: "Acesso à caixa de e-mail negado." }, { status: 403 })
   const admin = createAdminClient()
   if (threadId) {
     const { data: thread } = await supabase.from("email_threads").select("id").eq("id", threadId).eq("mailbox_id", mailbox.id).eq("organization_id", mailbox.organization_id).maybeSingle()
-    if (!thread) return NextResponse.json({ error: "Conversation not found." }, { status: 404 })
+    if (!thread) return NextResponse.json({ error: "Conversa não encontrada." }, { status: 404 })
   }
   const { data: folder } = await supabase.from("email_folders").select("id").eq("mailbox_id", mailbox.id).eq("kind", "drafts").maybeSingle()
-  if (!folder) return NextResponse.json({ error: "Drafts folder is not available." }, { status: 500 })
+  if (!folder) return NextResponse.json({ error: "A pasta Rascunhos não está disponível." }, { status: 500 })
 
   let id: string
   if (emailId) {
     const { data, error } = await admin.from("emails").update({ folder_id: folder.id, thread_id: threadId, direction: "outgoing", sender_email: mailbox.email, recipients: recipients ?? [], cc: cc ?? [], bcc: bcc ?? [], subject, body_text: text, body_html: html, status: "draft" }).eq("id", emailId).eq("mailbox_id", mailbox.id).eq("status", "draft").select("id").maybeSingle()
-    if (error || !data) return NextResponse.json({ error: "Draft not found or access denied." }, { status: 404 })
+    if (error || !data) return NextResponse.json({ error: "Rascunho não encontrado ou acesso negado." }, { status: 404 })
     id = data.id
   } else {
     const { data, error } = await admin.from("emails").insert({ organization_id: mailbox.organization_id, mailbox_id: mailbox.id, folder_id: folder.id, thread_id: threadId, direction: "outgoing", sender_email: mailbox.email, recipients: recipients ?? [], cc: cc ?? [], bcc: bcc ?? [], subject, body_text: text, body_html: html, status: "draft" }).select("id").single()
-    if (error || !data) return NextResponse.json({ error: "Draft could not be saved." }, { status: 500 })
+    if (error || !data) return NextResponse.json({ error: "Não foi possível guardar o rascunho." }, { status: 500 })
     id = data.id
   }
 
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
       await storeMailAttachments(files, id, mailbox.id, mailbox.organization_id)
     }
   } catch (cause) {
-    return NextResponse.json({ error: cause instanceof Error ? cause.message : "Draft attachment could not be stored." }, { status: 500 })
+    return NextResponse.json({ error: cause instanceof Error ? cause.message : "Não foi possível guardar o anexo do rascunho." }, { status: 500 })
   }
   return NextResponse.json({ ok: true, id }, { status: 201, headers: { "Cache-Control": "no-store" } })
 }

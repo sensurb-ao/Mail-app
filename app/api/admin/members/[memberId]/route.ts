@@ -4,6 +4,7 @@ import { getAdminContext } from "@/lib/server-auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { sendPasswordResetEmail } from "@/lib/transactional-email"
 import { getPlatformDefaultDomain } from "@/lib/platform-settings"
+import { deleteUserIfOrphaned, removeUserProfileFiles } from "@/lib/account-deletion"
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ memberId: string }> }) {
   const context = await getAdminContext()
@@ -99,4 +100,55 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ me
   }
 
   return NextResponse.json({ error: "Acção não suportada." }, { status: 400 })
+}
+
+export async function DELETE(_request: Request, { params }: { params: Promise<{ memberId: string }> }) {
+  const context = await getAdminContext()
+  if ("error" in context) return NextResponse.json({ error: context.error }, { status: context.status })
+
+  const { memberId } = await params
+  const admin = createAdminClient()
+  const { data: member } = await admin
+    .from("organization_members")
+    .select("id,user_id,full_name,personal_email,role")
+    .eq("id", memberId)
+    .eq("organization_id", context.organizationId)
+    .maybeSingle()
+
+  if (!member) return NextResponse.json({ error: "Membro não encontrado." }, { status: 404 })
+  if (member.user_id === context.user.id) {
+    return NextResponse.json({ error: "Não pode remover a sua própria conta." }, { status: 409 })
+  }
+
+  const { error: releaseError } = await admin
+    .from("mailboxes")
+    .update({ assigned_user_id: null })
+    .eq("organization_id", context.organizationId)
+    .eq("assigned_user_id", member.user_id)
+  if (releaseError) return NextResponse.json({ error: "Não foi possível libertar o endereço atribuído." }, { status: 500 })
+
+  const { error: deleteMemberError } = await admin
+    .from("organization_members")
+    .delete()
+    .eq("id", member.id)
+    .eq("organization_id", context.organizationId)
+  if (deleteMemberError) return NextResponse.json({ error: "Não foi possível remover o membro da organização." }, { status: 500 })
+
+  await removeUserProfileFiles(context.organizationId, member.user_id)
+  const deleted = await deleteUserIfOrphaned(member.user_id)
+
+  await admin.from("audit_logs").insert({
+    organization_id: context.organizationId,
+    actor_user_id: context.user.id,
+    action: "member.removed",
+    resource_type: "organization_member",
+    resource_id: member.id,
+    metadata: { email: member.personal_email, role: member.role, accountDeleted: String(deleted.deleted) },
+  })
+
+  if (deleted.error) {
+    return NextResponse.json({ error: "O membro foi removido da organização, mas não foi possível apagar a conta de autenticação." }, { status: 500 })
+  }
+
+  return NextResponse.json({ ok: true, accountDeleted: deleted.deleted }, { headers: { "Cache-Control": "no-store" } })
 }

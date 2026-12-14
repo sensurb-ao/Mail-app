@@ -55,6 +55,7 @@ const ACTIVITY_LABELS: Record<string, string> = {
   "member.suspended": "Acesso suspenso",
   "member.restored": "Acesso restaurado",
   "member.restoreed": "Acesso restaurado",
+  "member.removed": "Conta removida",
   "member.password_reset_sent": "Ligação de nova palavra-passe enviada",
   "organization.updated": "Organização actualizada",
 }
