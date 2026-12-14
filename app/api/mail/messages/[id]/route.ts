@@ -6,6 +6,8 @@ import { deleteMailboxEmails, hasTrashRetentionColumns } from "@/lib/mail-trash"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 type RouteContext = { params: Promise<{ id: string }> }
 
 type MessageRow = {
@@ -29,6 +31,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
   const context = await getUserMailboxContext()
   if ("error" in context) return NextResponse.json({ error: context.error }, { status: context.status })
   const { id } = await params
+  if (!UUID_RE.test(id)) return NextResponse.json({ error: "Identificador de mensagem inválido." }, { status: 400 })
   const admin = createAdminClient()
 
   const { data: email, error: emailError } = await admin
@@ -55,6 +58,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   const context = await getUserMailboxContext()
   if ("error" in context) return NextResponse.json({ error: context.error }, { status: context.status })
   const { id } = await params
+  if (!UUID_RE.test(id)) return NextResponse.json({ error: "Identificador de mensagem inválido." }, { status: 400 })
   const body = await request.json().catch(() => null)
   const action = body?.action
   const admin = createAdminClient()
@@ -161,6 +165,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
   const context = await getUserMailboxContext()
   if ("error" in context) return NextResponse.json({ error: context.error }, { status: context.status })
   const { id } = await params
+  if (!UUID_RE.test(id)) return NextResponse.json({ error: "Identificador de mensagem inválido." }, { status: 400 })
   const admin = createAdminClient()
   const supportsRetention = await hasTrashRetentionColumns(admin)
 

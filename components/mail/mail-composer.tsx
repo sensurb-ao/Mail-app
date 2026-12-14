@@ -7,6 +7,7 @@ import {
   FileText, Maximize2, Minimize2, Minus, Paperclip, Send, Trash2, Unlink, X,
 } from "lucide-react"
 import type { Composer, Mailbox } from "./types"
+import { sanitizeMailHtml } from "@/lib/mail-html"
 
 function fileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`
@@ -22,10 +23,10 @@ function plainFromHtml(html: string) {
 
 function initialHtml(text?: string) {
   if (!text) return ""
-  if (/<[a-z][\s\S]*>/i.test(text)) return text
+  if (/<[a-z][\s\S]*>/i.test(text)) return sanitizeMailHtml(text)
   return text
     .split(/\n{2,}/)
-    .map((block) => `<p>${block.replace(/\n/g, "<br>")}</p>`)
+    .map((block) => `<p>${block.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`)
     .join("")
 }
 

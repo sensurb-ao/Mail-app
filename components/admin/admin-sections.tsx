@@ -167,7 +167,19 @@ export function PeopleSection({ data, identity, busy, onOpen, onRevoke }: { data
           {members.map((member) => {
             const mailbox = data.mailboxes.find((box) => box.assigned_user_id === member.user_id)
             return (
-              <div className="table-row clickable" role="row" key={member.id} onClick={() => onOpen({ kind: "member", memberId: member.id })}>
+              <div
+                className="table-row clickable"
+                role="row"
+                key={member.id}
+                tabIndex={0}
+                onClick={() => onOpen({ kind: "member", memberId: member.id })}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault()
+                    onOpen({ kind: "member", memberId: member.id })
+                  }
+                }}
+              >
                 <span className="cell-person" data-label="Pessoa"><span className="user-avatar small-avatar">{initials(member.full_name)}</span><span className="cell-primary">{member.full_name}{member.user_id === identity.userId && <em className="you-tag">você</em>}<small>{member.personal_email}</small></span></span>
                 <span data-label="Endereço">{mailbox?.email ?? "—"}</span>
                 <span data-label="Função"><span className="role-chip">{roleLabel(member.role)}</span></span>

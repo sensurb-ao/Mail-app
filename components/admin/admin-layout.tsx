@@ -13,12 +13,13 @@ export function AdminLayout({ identity, section, counts, onSectionChange, onInvi
   children: ReactNode
 }) {
   return (
-    <main className="platform-shell admin-workspace">
+    <div className="platform-shell admin-workspace">
+      <a className="skip-link" href="#main-content">Ir para o conteúdo principal</a>
       <AdminHeader identity={identity} onSignOut={onSignOut} />
       <div className="platform-layout">
         <AdminSidebar activeSection={section} counts={counts} onSectionChange={onSectionChange} onInvite={onInvite} />
-        <section className="platform-content">{children}</section>
+        <main id="main-content" className="platform-content" tabIndex={-1}>{children}</main>
       </div>
-    </main>
+    </div>
   )
 }

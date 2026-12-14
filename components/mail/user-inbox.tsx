@@ -302,7 +302,7 @@ export function UserInbox({ identity: initialIdentity, mailbox: initialMailbox }
 
   async function signOut() {
     await fetch("/auth/signout", { method: "POST" })
-    router.refresh()
+    window.location.assign("/")
   }
 
   async function saveSettings(form: FormData) {

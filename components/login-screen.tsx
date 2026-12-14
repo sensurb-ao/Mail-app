@@ -1,6 +1,6 @@
 "use client"
 
-import { FormEvent, useState } from "react"
+import { FormEvent, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { AtSign, Building2, Eye, EyeOff, LogIn, Users } from "lucide-react"
 import { AuthLockup, AuthShell } from "@/components/shared/auth-shell"
@@ -18,6 +18,13 @@ export function LoginScreen() {
   const [mode, setMode] = useState<"login" | "forgot">("login")
   const [portal, setPortal] = useState<Portal>("empresa")
   const [reveal, setReveal] = useState(false)
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get("activated") === "1") {
+      setNotice("Conta activada com sucesso. Inicie sessão com a sua palavra-passe.")
+    }
+  }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

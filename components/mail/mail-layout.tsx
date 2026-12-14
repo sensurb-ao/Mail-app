@@ -25,7 +25,8 @@ export function MailLayout({ identity, folders, activeFolder, unreadCount, trash
   const [sidebarOpen, setSidebarOpen] = useState(true)
 
   return (
-    <main className={`platform-shell mail-workspace ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
+    <div className={`platform-shell mail-workspace ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
+      <a className="skip-link" href="#main-content">Ir para o conteúdo principal</a>
       <MailHeader
         identity={identity}
         query={query}
@@ -45,8 +46,8 @@ export function MailLayout({ identity, folders, activeFolder, unreadCount, trash
           onCompose={onCompose}
           onFolderChange={onFolderChange}
         />
-        <section className={`inbox-main ${selected ? "message-open" : ""}`}>{children}</section>
+        <main id="main-content" className={`inbox-main ${selected ? "message-open" : ""}`} tabIndex={-1}>{children}</main>
       </div>
-    </main>
+    </div>
   )
 }

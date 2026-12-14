@@ -14,7 +14,13 @@ export default async function MailRouteLayout({ children }: Readonly<{ children:
   const mailboxContext = await getUserMailboxContext()
   if ("error" in mailboxContext) {
     if (context.membership.role === "admin" && mailboxContext.status === 404) {
-      return <AccessState title="Sem caixa de e-mail atribuída" message="A sua conta de administrador ainda não tem uma caixa de e-mail. Atribua um endereço em Administração para usar também o correio." />
+      return (
+        <AccessState
+          title="Sem caixa de e-mail atribuída"
+          message="A sua conta de administrador ainda não tem uma caixa de e-mail. Atribua um endereço em Administração para usar também o correio."
+          primaryAction={{ label: "Voltar à Administração", href: "/admin" }}
+        />
+      )
     }
     if (context.membership.role !== "admin" && context.membership.role !== "user") {
       return <AccessState title="Acesso negado" message="Esta conta não tem acesso à caixa de e-mail." />

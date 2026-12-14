@@ -17,7 +17,7 @@ export function getFiles(form: FormData) {
   const files = values.filter((value): value is File => value instanceof File && value.size > 0)
   const total = files.reduce((sum, file) => sum + file.size, 0)
   if (files.length > MAX_ATTACHMENT_COUNT || files.some((file) => file.size > MAX_ATTACHMENT_BYTES) || total > MAX_TOTAL_ATTACHMENT_BYTES) {
-    throw new Error("Attach up to 8 files, 10 MB each, and 25 MB total.")
+    throw new Error("Anexe até 8 ficheiros, máximo de 10 MB cada e 25 MB no total.")
   }
   return files
 }
@@ -43,14 +43,14 @@ export async function storeMailAttachments(files: File[], emailId: string, mailb
     const storagePath = `${organizationId}/${mailboxId}/${emailId}/${crypto.randomUUID()}-${fileName}`
     const contentType = file.type || "application/octet-stream"
     const { error } = await admin.storage.from(BUCKET).upload(storagePath, Buffer.from(await file.arrayBuffer()), { contentType, upsert: false })
-    if (error) throw new Error("An attachment could not be stored securely.")
+    if (error) throw new Error("Não foi possível guardar um anexo em segurança.")
     records.push({ organization_id: organizationId, mailbox_id: mailboxId, email_id: emailId, storage_path: storagePath, file_name: fileName, content_type: contentType, size_bytes: file.size })
   }
   if (!records.length) return []
   const { data, error } = await admin.from("email_attachments").insert(records).select("id,file_name,content_type,size_bytes,storage_path")
   if (error) {
     await admin.storage.from(BUCKET).remove(records.map((record) => record.storage_path))
-    throw new Error("Attachment metadata could not be saved.")
+    throw new Error("Não foi possível guardar os metadados dos anexos.")
   }
   return data ?? []
 }
@@ -58,11 +58,11 @@ export async function storeMailAttachments(files: File[], emailId: string, mailb
 export async function downloadMailAttachments(emailId: string, mailboxId: string, organizationId: string) {
   const admin = createAdminClient()
   const { data, error } = await admin.from("email_attachments").select("id,file_name,content_type,size_bytes,storage_path").eq("email_id", emailId).eq("mailbox_id", mailboxId).eq("organization_id", organizationId)
-  if (error || !data) throw new Error("Attachments could not be loaded.")
+  if (error || !data) throw new Error("Não foi possível carregar os anexos.")
   const files = []
   for (const item of data) {
     const { data: blob, error: downloadError } = await admin.storage.from(BUCKET).download(item.storage_path)
-    if (downloadError || !blob) throw new Error("An attachment could not be loaded securely.")
+    if (downloadError || !blob) throw new Error("Não foi possível transferir um anexo em segurança.")
     files.push({ fileName: item.file_name, contentType: item.content_type, content: Buffer.from(await blob.arrayBuffer()).toString("base64") })
   }
   return files

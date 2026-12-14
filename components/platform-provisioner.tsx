@@ -263,7 +263,8 @@ export function PlatformProvisioner({
   }
 
   return (
-    <main className="platform-shell platform-workspace">
+    <div className="platform-shell platform-workspace">
+      <a className="skip-link" href="#main-content">Ir para o conteúdo principal</a>
       <header className="platform-topbar">
         <div className="platform-brand">
           <img className="brand-symbol" src="/brand/pinpoint-simbolo-jade.svg" alt="PinPoint" width={19} height={26} />
@@ -318,7 +319,7 @@ export function PlatformProvisioner({
           </nav>
         </aside>
 
-        <section className="platform-content">
+        <main id="main-content" className="platform-content" tabIndex={-1}>
           <div className="page-heading page-heading-row">
             <div>
               <p className="eyebrow">PLATAFORMA</p>
@@ -474,7 +475,7 @@ export function PlatformProvisioner({
               onSaveFullName={saveAccountName}
             />
           )}
-        </section>
+        </main>
       </div>
 
       <PlatformUserDetailsDrawer
@@ -602,6 +603,6 @@ export function PlatformProvisioner({
         )}
       </Drawer>
       <ToastRegion toast={toast} onDismiss={dismiss} />
-    </main>
+    </div>
   )
 }

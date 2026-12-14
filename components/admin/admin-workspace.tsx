@@ -126,7 +126,7 @@ export function AdminWorkspace({ identity }: { identity: AdminIdentity }) {
 
   async function signOut() {
     await fetch("/auth/signout", { method: "POST" })
-    router.refresh()
+    window.location.assign("/")
   }
 
   const member = drawer?.kind === "member" ? data?.members.find((item) => item.id === drawer.memberId) : undefined

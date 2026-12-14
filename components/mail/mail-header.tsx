@@ -25,6 +25,7 @@ export function MailHeader({ identity, query, syncing, onQueryChange, onSync, on
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -32,7 +33,10 @@ export function MailHeader({ identity, query, syncing, onQueryChange, onSync, on
       if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setMenuOpen(false)
+      if (event.key === "Escape") {
+        setMenuOpen(false)
+        triggerRef.current?.focus()
+      }
     }
     document.addEventListener("pointerdown", onPointerDown)
     document.addEventListener("keydown", onKeyDown)
@@ -81,6 +85,7 @@ export function MailHeader({ identity, query, syncing, onQueryChange, onSync, on
         )}
         <div className="mail-account" ref={menuRef}>
           <button
+            ref={triggerRef}
             type="button"
             className={`mail-account-trigger ${menuOpen ? "open" : ""}`}
             aria-haspopup="menu"

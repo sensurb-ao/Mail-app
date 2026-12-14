@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useId, useRef, type ReactNode } from "react"
 import { X } from "lucide-react"
 
 export function Drawer({ open, title, description, error, onClose, children }: {
@@ -12,6 +12,8 @@ export function Drawer({ open, title, description, error, onClose, children }: {
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const descriptionId = useId()
 
   useEffect(() => {
     const dialog = ref.current
@@ -24,7 +26,8 @@ export function Drawer({ open, title, description, error, onClose, children }: {
     <dialog
       ref={ref}
       className="drawer"
-      aria-labelledby="drawer-title"
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       onClose={onClose}
       onClick={(event) => { if (event.target === event.currentTarget) onClose() }}
     >
@@ -32,8 +35,8 @@ export function Drawer({ open, title, description, error, onClose, children }: {
         <div className="drawer-panel">
           <header className="drawer-head">
             <div>
-              <h2 id="drawer-title">{title}</h2>
-              {description && <p>{description}</p>}
+              <h2 id={titleId}>{title}</h2>
+              {description && <p id={descriptionId}>{description}</p>}
             </div>
             <button type="button" className="icon-action" aria-label="Fechar" onClick={onClose}><X aria-hidden="true" /></button>
           </header>

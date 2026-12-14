@@ -65,7 +65,9 @@ export function PlatformAdminLogin() {
           {pending ? "A entrar…" : "Entrar"}
         </button>
       </form>
-      <p className="auth-footnote">Acesso limitado a administradores da plataforma.</p>
+      <p className="auth-footnote">
+        Acesso limitado a administradores da plataforma. <a href="/">Voltar ao portal principal</a>
+      </p>
     </AuthShell>
   )
 }

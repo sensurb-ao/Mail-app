@@ -24,15 +24,15 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <footer className="auth-panel-foot">PinPoint · Correio profissional para organizações</footer>
       </section>
 
-      <aside className="auth-visual" aria-hidden="true">
-        <div className="auth-visual-top">
+      <aside className="auth-visual" aria-label="Sobre a PinPoint">
+        <div className="auth-visual-top" aria-hidden="true">
           <span className="auth-visual-badge">
             <img src="/brand/pinpoint-simbolo-jade.svg" alt="" width={18} height={24} />
             <span>PinPoint</span>
           </span>
         </div>
 
-        <div className="auth-scene">
+        <div className="auth-scene" aria-hidden="true">
           <svg className="auth-scene-paths" viewBox="0 0 760 700" fill="none" preserveAspectRatio="xMidYMid slice">
             <path d="M120 500C220 500 260 380 380 380s180 90 280 90" stroke="#32E6A0" strokeOpacity=".5" strokeWidth="2" strokeDasharray="2 10" strokeLinecap="round" />
             <path d="M90 430C200 430 240 300 360 300s180 30 280 30" stroke="#32E6A0" strokeOpacity=".32" strokeWidth="2" strokeDasharray="2 10" strokeLinecap="round" />

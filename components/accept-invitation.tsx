@@ -12,6 +12,7 @@ export function AcceptInvitation({ token }: { token: string }) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState("")
+  const [submitError, setSubmitError] = useState("")
   const [reveal, setReveal] = useState(false)
   const { data, error, isLoading } = useSWR<Invitation>(`/api/invitations/${encodeURIComponent(token)}`, async (url: string) => {
     const response = await fetch(url, { cache: "no-store" })
@@ -24,6 +25,7 @@ export function AcceptInvitation({ token }: { token: string }) {
     event.preventDefault()
     setPending(true)
     setNotice("")
+    setSubmitError("")
     const form = new FormData(event.currentTarget)
     try {
       const response = await fetch(`/api/invitations/${encodeURIComponent(token)}`, {
@@ -34,10 +36,10 @@ export function AcceptInvitation({ token }: { token: string }) {
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || "Não foi possível activar esta conta.")
       setNotice("Conta activada. A redireccionar para o início de sessão…")
-      router.push("/")
+      router.push("/?activated=1")
       router.refresh()
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : "Não foi possível activar esta conta.")
+      setSubmitError(cause instanceof Error ? cause.message : "Não foi possível activar esta conta.")
     } finally {
       setPending(false)
     }
@@ -79,6 +81,7 @@ export function AcceptInvitation({ token }: { token: string }) {
               </div>
               <span className="field-help">Utilize pelo menos 12 caracteres.</span>
             </div>
+            {submitError && <p role="alert" className="form-error">{submitError}</p>}
             {notice && <p role="status" className="inline-notice">{notice}</p>}
             <button className="auth-submit" type="submit" disabled={pending}>
               <LogIn aria-hidden="true" />
