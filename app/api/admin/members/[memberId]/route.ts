@@ -3,6 +3,7 @@ import { absoluteAppUrl } from "@/lib/app-url"
 import { getAdminContext } from "@/lib/server-auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { sendPasswordResetEmail } from "@/lib/transactional-email"
+import { getPlatformDefaultDomain } from "@/lib/platform-settings"
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ memberId: string }> }) {
   const context = await getAdminContext()
@@ -85,7 +86,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ me
   }
 
   if (action === "reset") {
-    if (!process.env.RESEND_API_KEY || !process.env.RESEND_EMAIL_DOMAIN) return NextResponse.json({ error: "O envio de e-mail não está configurado." }, { status: 503 })
+    const defaultDomain = await getPlatformDefaultDomain()
+    if (!process.env.RESEND_API_KEY || !defaultDomain) return NextResponse.json({ error: "O envio de e-mail não está configurado." }, { status: 503 })
     const redirectTo = absoluteAppUrl("/auth/callback?next=/auth/reset-password", request)
     const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email: member.personal_email, options: { redirectTo } })
     const actionLink = data?.properties?.action_link

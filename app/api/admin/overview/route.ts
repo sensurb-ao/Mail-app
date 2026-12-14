@@ -21,7 +21,7 @@ export async function GET() {
   if (failure?.error) return NextResponse.json({ error: "Não foi possível carregar os dados da organização." }, { status: 500 })
   return NextResponse.json({
     domain: domain.ok ? domain.domain : null,
-    domainName: getPlatformDomainName(),
+    domainName: await getPlatformDomainName(),
     domainError: domain.ok ? null : domain.error,
     members: members.data ?? [],
     mailboxes: mailboxes.data ?? [],

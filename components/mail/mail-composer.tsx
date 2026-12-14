@@ -29,8 +29,20 @@ function initialHtml(text?: string) {
     .join("")
 }
 
+/** Signature images are cards/banners: force each one onto its own line in outgoing mail too. */
+function normalizeSignatureHtml(html: string) {
+  return html.replace(/<img\b([^>]*?)\/?>/gi, (_match, attrs: string) => {
+    const src = attrs.match(/\bsrc\s*=\s*(['"])(.*?)\1/i)?.[2]
+    if (!src) return ""
+    const widthAttr = attrs.match(/\bwidth\s*=\s*(['"])(\d+)\1/i)?.[2]
+    const width = widthAttr ? Math.min(640, Math.max(48, Number(widthAttr))) : 120
+    const safeSrc = src.replace(/"/g, "&quot;")
+    return `<img src="${safeSrc}" alt="" data-signature="1" width="${width}" style="width:${width}px;max-width:100%;height:auto;border:0;display:block;margin:0 0 8px;" />`
+  })
+}
+
 function withSignature(body: string, signatureHtml?: string | null) {
-  const signature = (signatureHtml || "").trim()
+  const signature = normalizeSignatureHtml((signatureHtml || "").trim())
   if (!signature) return body
   if (!body.trim()) {
     return `<div><br></div><div class="mail-signature-block"><br>--<br>${signature}</div>`

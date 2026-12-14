@@ -11,5 +11,5 @@ export default async function PlatformSetupPage() {
     if (context.status === 403) redirect("/")
     return <AccessState title="Acesso à plataforma indisponível" message={context.error} />
   }
-  return <PlatformProvisioner domainName={getPlatformDomainName()} />
+  return <PlatformProvisioner domainName={await getPlatformDomainName()} />
 }

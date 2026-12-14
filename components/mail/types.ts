@@ -31,6 +31,7 @@ export type Email = {
   is_starred: boolean
   created_at: string
   thread_id: string | null
+  deleted_at?: string | null
   folder_kind?: string
 }
 export type Attachment = { id: string; file_name: string; content_type: string; size_bytes: number }

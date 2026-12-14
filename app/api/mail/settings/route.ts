@@ -28,7 +28,7 @@ function cleanName(value: unknown) {
 
 function cleanSignature(htmlValue: unknown) {
   const raw = typeof htmlValue === "string" ? htmlValue : ""
-  const html = sanitizeMailHtml(raw).slice(0, MAX_SIGNATURE)
+  const html = sanitizeMailHtml(raw, { signature: true }).slice(0, MAX_SIGNATURE)
   const text = stripHtml(html).slice(0, MAX_SIGNATURE)
   const hasImage = /<img\b/i.test(html)
   if (!text.trim() && !hasImage) return { html: null as string | null, text: null as string | null }

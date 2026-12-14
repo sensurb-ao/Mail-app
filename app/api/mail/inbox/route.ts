@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server"
 import { getUserMailboxContext } from "@/lib/server-auth"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { purgeExpiredTrash } from "@/lib/mail-trash"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 const FOLDER_ORDER = ["inbox", "starred", "sent", "drafts", "archive", "spam", "trash"]
-const EMAIL_COLUMNS = "id,sender_email,recipients,subject,body_text,body_html,direction,status,is_read,is_starred,created_at,thread_id"
+const EMAIL_COLUMNS = "id,sender_email,recipients,subject,body_text,body_html,direction,status,is_read,is_starred,created_at,thread_id,deleted_at"
 
 type FolderRow = { id: string; name: string; kind: string }
 
@@ -15,6 +16,10 @@ export async function GET(request: Request) {
   if ("error" in context) return NextResponse.json({ error: context.error }, { status: context.status })
 
   const admin = createAdminClient()
+  // Retention is enforced opportunistically: anything older than 30 days in
+  // the trash is permanently removed before the mailbox is listed.
+  await purgeExpiredTrash(admin, context.mailbox.id, context.organizationId)
+
   const { data: folderRows, error: folderError } = await admin
     .from("email_folders")
     .select("id,name,kind")
@@ -33,7 +38,13 @@ export async function GET(request: Request) {
   const active = folders.find((folder) => folder.id === requested) ?? inbox
 
   let query = admin.from("emails").select(EMAIL_COLUMNS).eq("mailbox_id", context.mailbox.id)
-  query = active.kind === "starred" ? query.eq("is_starred", true) : query.eq("folder_id", active.id)
+  if (active.kind === "starred") {
+    query = query.eq("is_starred", true).is("deleted_at", null)
+  } else if (active.kind === "trash") {
+    query = query.eq("folder_id", active.id).not("deleted_at", "is", null)
+  } else {
+    query = query.eq("folder_id", active.id).is("deleted_at", null)
+  }
   const { data: emails, error: emailError } = await query.order("created_at", { ascending: false }).limit(100)
   if (emailError) return NextResponse.json({ error: "Não foi possível carregar as mensagens." }, { status: 500 })
 
@@ -43,11 +54,19 @@ export async function GET(request: Request) {
     .eq("mailbox_id", context.mailbox.id)
     .eq("folder_id", inbox.id)
     .eq("is_read", false)
+    .is("deleted_at", null)
+
+  const { count: trashCount } = await admin
+    .from("emails")
+    .select("id", { count: "exact", head: true })
+    .eq("mailbox_id", context.mailbox.id)
+    .not("deleted_at", "is", null)
 
   return NextResponse.json({
     folders,
     activeFolderId: active.id,
     emails: emails ?? [],
     unreadCount: countError ? 0 : count ?? 0,
+    trashCount: trashCount ?? 0,
   }, { headers: { "Cache-Control": "no-store" } })
 }

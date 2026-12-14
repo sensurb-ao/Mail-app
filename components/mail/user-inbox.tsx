@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { FormEvent, MouseEvent } from "react"
 import useSWR from "swr"
 import { useRouter } from "next/navigation"
+import { Filter, Info, Trash2 } from "lucide-react"
 import { ToastRegion, useToast } from "@/components/shared/toast"
+import { filterEmails } from "@/lib/mail-filters"
 import { createClient } from "@/lib/supabase/client"
 import { MailComposer } from "./mail-composer"
 import { MailLayout } from "./mail-layout"
@@ -21,6 +23,7 @@ type InboxPayload = {
   activeFolderId: string
   emails: Email[]
   unreadCount: number
+  trashCount: number
 }
 
 export function UserInbox({ identity: initialIdentity, mailbox: initialMailbox }: { identity: InboxIdentity; mailbox: Mailbox }) {
@@ -33,6 +36,8 @@ export function UserInbox({ identity: initialIdentity, mailbox: initialMailbox }
   const [composeOpen, setComposeOpen] = useState(false)
   const [composer, setComposer] = useState<Composer>({})
   const [query, setQuery] = useState("")
+  const [emailFilter, setEmailFilter] = useState("")
+  const [emailScope, setEmailScope] = useState<"any" | "from" | "to">("any")
   const [busy, setBusy] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [syncedAt, setSyncedAt] = useState<Date | null>(null)
@@ -88,6 +93,7 @@ export function UserInbox({ identity: initialIdentity, mailbox: initialMailbox }
   const activeFolder = data?.activeFolderId ?? folderId
   const currentFolder = folders.find((folder) => folder.id === activeFolder)
   const unreadCount = data?.unreadCount ?? 0
+  const trashCount = data?.trashCount ?? 0
 
   const { data: attachments = [] } = useSWR<Attachment[]>(selected ? ["mail-attachments", mailbox.id, selected.id] : null, async () => {
     const response = await fetch(`/api/mail/messages/${selected!.id}`, { cache: "no-store" })
@@ -96,11 +102,9 @@ export function UserInbox({ identity: initialIdentity, mailbox: initialMailbox }
     return (result.attachments ?? []) as Attachment[]
   })
 
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    if (!needle) return emails
-    return emails.filter((email) => `${email.subject} ${email.sender_email} ${email.recipients?.join(" ") ?? ""} ${email.body_text}`.toLowerCase().includes(needle))
-  }, [emails, query])
+  const visible = useMemo(() => filterEmails(emails, query, emailFilter, emailScope), [emails, emailFilter, emailScope, query])
+
+  const hasFilters = Boolean(query.trim() || emailFilter.trim())
 
   const syncMailbox = useCallback(async (silent = false) => {
     if (syncingRef.current) return
@@ -225,9 +229,9 @@ export function UserInbox({ identity: initialIdentity, mailbox: initialMailbox }
     }
   }
 
-  async function moveMessage(kind: "archive" | "spam" | "trash") {
+  async function moveMessage(kind: "archive" | "spam") {
     if (!selected) return
-    const labels = { archive: "arquivo", spam: "spam", trash: "lixo" } as const
+    const labels = { archive: "arquivo", spam: "spam" } as const
     try {
       await patchMessage(selected.id, { action: "move", folder: kind })
       setSelected(null)
@@ -236,6 +240,64 @@ export function UserInbox({ identity: initialIdentity, mailbox: initialMailbox }
     } catch {
       show({ tone: "error", message: "Não foi possível mover a mensagem." })
     }
+  }
+
+  async function trashEmail(email: Email) {
+    try {
+      await patchMessage(email.id, { action: "trash" })
+      if (selected?.id === email.id) setSelected(null)
+      show({ tone: "success", message: "Mensagem movida para o lixo. Será eliminada automaticamente após 30 dias." })
+      await mutate()
+    } catch (cause) {
+      show({ tone: "error", message: cause instanceof Error ? cause.message : "Não foi possível mover a mensagem para o lixo." })
+    }
+  }
+
+  async function restoreEmail(email: Email) {
+    try {
+      await patchMessage(email.id, { action: "restore" })
+      if (selected?.id === email.id) setSelected(null)
+      show({ tone: "success", message: "Mensagem restaurada." })
+      await mutate()
+    } catch (cause) {
+      show({ tone: "error", message: cause instanceof Error ? cause.message : "Não foi possível restaurar a mensagem." })
+    }
+  }
+
+  async function deleteForever(email: Email) {
+    if (!window.confirm(`Eliminar definitivamente "${email.subject || "(sem assunto)"}"? Esta acção não pode ser anulada.`)) return
+    try {
+      const response = await fetch(`/api/mail/messages/${email.id}`, { method: "DELETE" })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.error || "Não foi possível eliminar a mensagem.")
+      if (selected?.id === email.id) setSelected(null)
+      show({ tone: "success", message: "Mensagem eliminada definitivamente." })
+      await mutate()
+    } catch (cause) {
+      show({ tone: "error", message: cause instanceof Error ? cause.message : "Não foi possível eliminar a mensagem." })
+    }
+  }
+
+  async function emptyTrashFolder() {
+    if (!window.confirm("Eliminar definitivamente todas as mensagens no lixo? Esta acção não pode ser anulada.")) return
+    try {
+      const response = await fetch("/api/mail/trash", { method: "DELETE" })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.error || "Não foi possível esvaziar o lixo.")
+      setSelected(null)
+      show({ tone: "success", message: result.deleted ? `${result.deleted} mensagem(ns) eliminada(s).` : "O lixo já estava vazio." })
+      await mutate()
+    } catch (cause) {
+      show({ tone: "error", message: cause instanceof Error ? cause.message : "Não foi possível esvaziar o lixo." })
+    }
+  }
+
+  function filterByEmail(address: string, scope: "from" | "to") {
+    const value = (address.match(/<([^>]+)>/)?.[1] ?? address).trim()
+    if (!value) return
+    setEmailScope(scope)
+    setEmailFilter(value)
+    setSelected(null)
   }
 
   async function signOut() {
@@ -289,6 +351,7 @@ export function UserInbox({ identity: initialIdentity, mailbox: initialMailbox }
       folders={folders}
       activeFolder={activeFolder}
       unreadCount={unreadCount}
+      trashCount={trashCount}
       selected={Boolean(selected)}
       query={query}
       syncing={syncing}
@@ -309,6 +372,38 @@ export function UserInbox({ identity: initialIdentity, mailbox: initialMailbox }
         </div>
       </div>
 
+      <div className="mail-filterbar" role="search" aria-label="Filtrar mensagens por e-mail">
+        <label className="mail-filter-field">
+          <Filter aria-hidden="true" />
+          <span className="sr-only">Filtrar por e-mail</span>
+          <input
+            value={emailFilter}
+            onChange={(event) => setEmailFilter(event.target.value)}
+            placeholder="Filtrar por e-mail"
+            autoComplete="off"
+            type="search"
+          />
+        </label>
+        <select value={emailScope} onChange={(event) => setEmailScope(event.target.value as "any" | "from" | "to")} aria-label="Campo do filtro de e-mail">
+          <option value="any">De ou para</option>
+          <option value="from">De</option>
+          <option value="to">Para</option>
+        </select>
+        {!!emailFilter.trim() && (
+          <button type="button" className="link-action mail-filter-clear" onClick={() => setEmailFilter("")}>Limpar filtro</button>
+        )}
+        <span className="mail-filter-summary">{hasFilters ? `${visible.length} de ${emails.length}` : `${emails.length} mensagem${emails.length === 1 ? "" : "s"}`}</span>
+        {currentFolder?.kind === "trash" && trashCount > 0 && (
+          <button type="button" className="btn btn-secondary mail-empty-trash" onClick={emptyTrashFolder}>
+            <Trash2 aria-hidden="true" /> Esvaziar lixo
+          </button>
+        )}
+      </div>
+
+      {currentFolder?.kind === "trash" && (
+        <p className="mail-trash-note"><Info aria-hidden="true" /> As mensagens no lixo são eliminadas automaticamente após 30 dias.</p>
+      )}
+
       {error && !data && (
         <p className="inline-error" role="alert">
           {error.message}{" "}
@@ -323,9 +418,15 @@ export function UserInbox({ identity: initialIdentity, mailbox: initialMailbox }
           isLoading={isLoading && !data}
           error={!data ? error : undefined}
           folderName={folderName}
+          folderKind={currentFolder?.kind ?? "inbox"}
           mailboxEmail={mailbox.email}
+          hasFilters={hasFilters}
           onSelect={selectEmail}
           onToggleStar={toggleStar}
+          onTrash={trashEmail}
+          onRestore={restoreEmail}
+          onDeleteForever={deleteForever}
+          onClearFilters={() => { setQuery(""); setEmailFilter("") }}
           onCompose={() => openComposer()}
         />
         <MessageReader
@@ -333,9 +434,14 @@ export function UserInbox({ identity: initialIdentity, mailbox: initialMailbox }
           attachments={attachments}
           mailbox={mailbox}
           displayBody={displayBody}
+          isTrashed={currentFolder?.kind === "trash"}
           onBack={() => setSelected(null)}
           onMove={moveMessage}
+          onTrash={trashEmail}
+          onRestore={restoreEmail}
+          onDeleteForever={deleteForever}
           onToggleStar={toggleStar}
+          onFilterByEmail={filterByEmail}
           onOpenComposer={openComposer}
         />
       </div>

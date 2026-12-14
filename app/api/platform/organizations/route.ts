@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getPlatformAdminContext } from "@/lib/server-auth"
 import { sendInvitationEmail } from "@/lib/transactional-email"
+import { getPlatformDefaultDomain } from "@/lib/platform-settings"
 
 export type PlatformOrganization = {
   id: string
@@ -53,8 +54,9 @@ export async function GET() {
 export async function POST(request: Request) {
   const context = await getPlatformAdminContext()
   if (!context.ok) return NextResponse.json({ error: context.error }, { status: context.status })
-  if (!process.env.RESEND_API_KEY || !process.env.RESEND_EMAIL_DOMAIN) {
-    return NextResponse.json({ error: "O envio de convites não está configurado." }, { status: 503 })
+  const defaultDomain = await getPlatformDefaultDomain()
+  if (!process.env.RESEND_API_KEY || !defaultDomain) {
+    return NextResponse.json({ error: "O envio de convites não está configurado. Configure um domínio predefinido na plataforma." }, { status: 503 })
   }
 
   const body = await request.json().catch(() => null)

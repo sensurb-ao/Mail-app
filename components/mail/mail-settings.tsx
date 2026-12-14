@@ -13,10 +13,22 @@ const IMAGE_SIZES = [
   { id: "sm", label: "Pequeno", width: 72 },
   { id: "md", label: "Médio", width: 120 },
   { id: "lg", label: "Grande", width: 180 },
+  { id: "xl", label: "Cartão", width: 520 },
 ] as const
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "?"
+}
+
+/** Signature images are banners/cards: force them onto their own line (text below, never beside). */
+function normalizeSignatureImages(root: HTMLElement | null) {
+  root?.querySelectorAll("img").forEach((image) => {
+    image.style.display = "block"
+    image.style.margin = "0 0 8px"
+    image.style.maxWidth = "100%"
+    image.style.height = "auto"
+    image.style.verticalAlign = ""
+  })
 }
 
 function normalizeUrl(value: string) {
@@ -92,7 +104,11 @@ export function MailSettingsDrawer({
     setLinkDraft(null)
     if (fileRef.current) fileRef.current.value = ""
     if (signatureImageRef.current) signatureImageRef.current.value = ""
-    if (signatureRef.current) signatureRef.current.innerHTML = initial.signatureHtml || ""
+    if (signatureRef.current) {
+      signatureRef.current.innerHTML = initial.signatureHtml || ""
+      normalizeSignatureImages(signatureRef.current)
+      setSignatureHtml(signatureRef.current.innerHTML)
+    }
   }, [
     open,
     initial?.fullName,
@@ -110,6 +126,7 @@ export function MailSettingsDrawer({
   }, [localFile])
 
   function syncSignature() {
+    normalizeSignatureImages(signatureRef.current)
     const html = signatureRef.current?.innerHTML ?? ""
     setSignatureHtml(html)
     return html
@@ -148,7 +165,7 @@ export function MailSettingsDrawer({
     image.style.width = `${size.width}px`
     image.style.maxWidth = `${size.width}px`
     image.style.height = "auto"
-    image.style.display = "inline-block"
+    image.style.display = "block"
     image.style.verticalAlign = "middle"
     setImageSize(size.id)
     syncSignature()
@@ -163,12 +180,23 @@ export function MailSettingsDrawer({
       const response = await fetch("/api/mail/settings/signature-image", { method: "POST", body: form })
       const result = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(result.error || "Não foi possível carregar a imagem.")
-      signatureRef.current?.focus()
+      const editor = signatureRef.current
+      if (editor) {
+        // Signatures read best as text first and the logo/banner below it, so the
+        // image is always appended after the existing text (never at the caret).
+        editor.focus()
+        const end = document.createRange()
+        end.selectNodeContents(editor)
+        end.collapse(false)
+        const selection = window.getSelection()
+        selection?.removeAllRanges()
+        selection?.addRange(end)
+      }
       const width = IMAGE_SIZES.find((item) => item.id === "md")!.width
       document.execCommand(
         "insertHTML",
         false,
-        `<img src="${String(result.url).replace(/"/g, "&quot;")}" alt="" data-size="md" style="width:${width}px;max-width:${width}px;height:auto;border:0;display:inline-block;vertical-align:middle;" />&nbsp;`,
+        `<div style="margin:0 0 8px 0;"><img src="${String(result.url).replace(/"/g, "&quot;")}" alt="" data-size="md" style="width:${width}px;max-width:${width}px;height:auto;border:0;display:block;" /></div><div><br></div>`,
       )
       syncSignature()
       const images = signatureRef.current?.querySelectorAll("img")
@@ -332,7 +360,7 @@ export function MailSettingsDrawer({
 
           <section className="drawer-section">
             <h3>Assinatura</h3>
-            <p className="drawer-note">Incluída automaticamente em novas mensagens.</p>
+            <p className="drawer-note">Incluída automaticamente em novas mensagens. A imagem é colocada no fim da assinatura: escreva o texto primeiro e o logotipo fica por baixo.</p>
             <div className="mail-settings-signature-tools" role="toolbar" aria-label="Formatação da assinatura">
               <button type="button" className="compose-tool" title="Negrito" aria-label="Negrito" onClick={() => runFormat("bold")} disabled={busy || signatureBusy}><Bold aria-hidden="true" /></button>
               <button type="button" className="compose-tool" title="Itálico" aria-label="Itálico" onClick={() => runFormat("italic")} disabled={busy || signatureBusy}><Italic aria-hidden="true" /></button>

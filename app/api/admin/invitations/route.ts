@@ -4,6 +4,7 @@ import { getAdminContext } from "@/lib/server-auth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createMailbox, normalizeLocalPart } from "@/lib/mailboxes"
 import { sendInvitationEmail } from "@/lib/transactional-email"
+import { getPlatformDefaultDomain } from "@/lib/platform-settings"
 
 export async function POST(request: Request) {
   const context = await getAdminContext()
@@ -17,7 +18,8 @@ export async function POST(request: Request) {
   if (fullName.length < 2 || fullName.length > 120) return NextResponse.json({ error: "Indique o nome completo da pessoa." }, { status: 400 })
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalEmail)) return NextResponse.json({ error: "Indique um e-mail pessoal válido." }, { status: 400 })
   if (role === "user" && !mailboxId && !newLocalPart) return NextResponse.json({ error: "Escolha ou crie o endereço de e-mail desta pessoa." }, { status: 400 })
-  if (!process.env.RESEND_API_KEY || !process.env.RESEND_EMAIL_DOMAIN) return NextResponse.json({ error: "O envio de convites não está configurado. Verifique a integração com o Resend." }, { status: 503 })
+  const defaultDomain = await getPlatformDefaultDomain()
+  if (!process.env.RESEND_API_KEY || !defaultDomain) return NextResponse.json({ error: "O envio de convites não está configurado. Verifique a integração com o Resend." }, { status: 503 })
 
   const admin = createAdminClient()
   const { data: existing } = await admin.from("organization_members").select("id").eq("organization_id", context.organizationId).eq("personal_email", personalEmail).maybeSingle()

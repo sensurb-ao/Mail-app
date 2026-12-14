@@ -11,24 +11,28 @@ async function ensureAvatarBucket() {
   if (!bucketReady) {
     bucketReady = (async () => {
       const admin = createAdminClient()
-      const { data: buckets } = await admin.storage.listBuckets()
-      const exists = buckets?.some((bucket) => bucket.id === BUCKET || bucket.name === BUCKET)
-      if (!exists) {
-        const { error } = await admin.storage.createBucket(BUCKET, {
-          public: true,
-          fileSizeLimit: MAX_AVATAR_BYTES,
-        })
+      const { data: buckets, error: listError } = await admin.storage.listBuckets()
+      if (listError) throw new Error("Não foi possível preparar o armazenamento de perfil.")
+      const existing = buckets?.find((bucket) => bucket.id === BUCKET || bucket.name === BUCKET)
+      const config = {
+        public: true,
+        fileSizeLimit: MAX_AVATAR_BYTES,
+        // Signatures are stored as JSON documents alongside avatar/signature images.
+        allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/gif", "application/json"],
+      }
+      if (!existing) {
+        const { error } = await admin.storage.createBucket(BUCKET, config)
         if (error && !/already exists|duplicate/i.test(error.message)) {
-          throw new Error("Não foi possível preparar o armazenamento de imagens de perfil.")
+          throw new Error("Não foi possível preparar o armazenamento de perfil.")
         }
       } else {
-        await admin.storage.updateBucket(BUCKET, {
-          public: true,
-          fileSizeLimit: MAX_AVATAR_BYTES,
-          allowedMimeTypes: null,
-        }).catch(() => undefined)
+        const { error } = await admin.storage.updateBucket(BUCKET, config)
+        if (error) throw new Error("Não foi possível preparar o armazenamento de perfil.")
       }
-    })()
+    })().catch((error) => {
+      bucketReady = null
+      throw error
+    })
   }
   await bucketReady
 }

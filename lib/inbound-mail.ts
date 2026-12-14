@@ -168,6 +168,15 @@ export async function storeInboundEmail(
     if (duplicateError) return { ok: false, error: "Não foi possível verificar a entrega duplicada.", status: 500 }
     if (duplicate) continue
 
+    const { data: tombstone, error: tombstoneError } = await admin
+      .from("mail_message_tombstones")
+      .select("id")
+      .eq("mailbox_id", mailbox.id)
+      .eq("provider_message_id", providerEmailId)
+      .maybeSingle()
+    if (tombstoneError) return { ok: false, error: "Não foi possível verificar a entrega duplicada.", status: 500 }
+    if (tombstone) continue
+
     const { data: inbox, error: folderError } = await admin
       .from("email_folders")
       .select("id")
@@ -265,6 +274,15 @@ export async function syncReceivedMailbox(admin: AdminClient, resend: Resend, ma
     .in("provider_message_id", candidates)
   if (existingError) return { ok: false as const, error: "Não foi possível verificar as mensagens já recebidas.", status: 500 }
   const known = new Set((existing ?? []).map((row) => row.provider_message_id))
+
+  const { data: tombstones, error: tombstoneError } = await admin
+    .from("mail_message_tombstones")
+    .select("provider_message_id")
+    .eq("mailbox_id", mailbox.id)
+    .in("provider_message_id", candidates)
+  if (tombstoneError) return { ok: false as const, error: "Não foi possível verificar as mensagens eliminadas.", status: 500 }
+  for (const row of tombstones ?? []) known.add((row as { provider_message_id: string }).provider_message_id)
+
   const missing = candidates.filter((id) => !known.has(id))
 
   let imported = 0

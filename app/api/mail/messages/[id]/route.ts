@@ -1,11 +1,19 @@
 import { NextResponse } from "next/server"
 import { getUserMailboxContext } from "@/lib/server-auth"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { deleteMailboxEmails } from "@/lib/mail-trash"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 type RouteContext = { params: Promise<{ id: string }> }
+
+type MessageRow = {
+  id: string
+  folder_id: string
+  deleted_at: string | null
+  trashed_from_folder_id: string | null
+}
 
 export async function GET(_request: Request, { params }: RouteContext) {
   const context = await getUserMailboxContext()
@@ -43,10 +51,10 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
   const { data: email, error: emailError } = await admin
     .from("emails")
-    .select("id")
+    .select("id,folder_id,deleted_at,trashed_from_folder_id")
     .eq("id", id)
     .eq("mailbox_id", context.mailbox.id)
-    .maybeSingle()
+    .maybeSingle<MessageRow>()
   if (emailError) return NextResponse.json({ error: "Não foi possível verificar a mensagem." }, { status: 500 })
   if (!email) return NextResponse.json({ error: "Mensagem não encontrada." }, { status: 404 })
 
@@ -63,9 +71,57 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return NextResponse.json({ ok: true, isStarred: starred })
   }
 
+  if (action === "trash") {
+    if (email.deleted_at) return NextResponse.json({ ok: true })
+    const { data: trashFolder, error: folderError } = await admin
+      .from("email_folders")
+      .select("id")
+      .eq("mailbox_id", context.mailbox.id)
+      .eq("kind", "trash")
+      .maybeSingle()
+    if (folderError) return NextResponse.json({ error: "Não foi possível verificar a pasta de destino." }, { status: 500 })
+    if (!trashFolder) return NextResponse.json({ error: "A pasta de lixo não está disponível." }, { status: 404 })
+    const { error } = await admin
+      .from("emails")
+      .update({ folder_id: trashFolder.id, deleted_at: new Date().toISOString(), trashed_from_folder_id: email.folder_id })
+      .eq("id", id)
+      .eq("mailbox_id", context.mailbox.id)
+    if (error) return NextResponse.json({ error: "Não foi possível mover a mensagem para o lixo." }, { status: 500 })
+    return NextResponse.json({ ok: true, deletedAt: new Date().toISOString() })
+  }
+
+  if (action === "restore") {
+    if (!email.deleted_at) return NextResponse.json({ ok: true })
+    const { data: inbox } = await admin
+      .from("email_folders")
+      .select("id")
+      .eq("mailbox_id", context.mailbox.id)
+      .eq("kind", "inbox")
+      .maybeSingle()
+    let targetFolderId = inbox?.id as string | undefined
+    if (email.trashed_from_folder_id) {
+      const { data: previous } = await admin
+        .from("email_folders")
+        .select("id")
+        .eq("id", email.trashed_from_folder_id)
+        .eq("mailbox_id", context.mailbox.id)
+        .maybeSingle()
+      if (previous?.id) targetFolderId = previous.id
+    }
+    if (!targetFolderId) return NextResponse.json({ error: "Não foi possível determinar a pasta de destino." }, { status: 500 })
+    const { error } = await admin
+      .from("emails")
+      .update({ folder_id: targetFolderId, deleted_at: null, trashed_from_folder_id: null })
+      .eq("id", id)
+      .eq("mailbox_id", context.mailbox.id)
+    if (error) return NextResponse.json({ error: "Não foi possível restaurar a mensagem." }, { status: 500 })
+    return NextResponse.json({ ok: true })
+  }
+
   if (action === "move") {
+    if (email.deleted_at) return NextResponse.json({ error: "Restaure a mensagem antes de a mover." }, { status: 409 })
     const kind = body?.folder
-    if (kind !== "archive" && kind !== "spam" && kind !== "trash") {
+    if (kind !== "archive" && kind !== "spam") {
       return NextResponse.json({ error: "Pasta de destino inválida." }, { status: 400 })
     }
     const { data: folder, error: folderError } = await admin
@@ -82,4 +138,27 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   }
 
   return NextResponse.json({ error: "Ação inválida." }, { status: 400 })
+}
+
+export async function DELETE(_request: Request, { params }: RouteContext) {
+  const context = await getUserMailboxContext()
+  if ("error" in context) return NextResponse.json({ error: context.error }, { status: context.status })
+  const { id } = await params
+  const admin = createAdminClient()
+
+  const { data: email, error } = await admin
+    .from("emails")
+    .select("id,deleted_at")
+    .eq("id", id)
+    .eq("mailbox_id", context.mailbox.id)
+    .maybeSingle<{ id: string; deleted_at: string | null }>()
+  if (error) return NextResponse.json({ error: "Não foi possível verificar a mensagem." }, { status: 500 })
+  if (!email) return NextResponse.json({ error: "Mensagem não encontrada." }, { status: 404 })
+  if (!email.deleted_at) {
+    return NextResponse.json({ error: "Mova a mensagem para o lixo antes de a eliminar definitivamente." }, { status: 409 })
+  }
+
+  const deleted = await deleteMailboxEmails(admin, context.mailbox.id, context.organizationId, [id])
+  if (!deleted) return NextResponse.json({ error: "Não foi possível eliminar a mensagem." }, { status: 500 })
+  return NextResponse.json({ ok: true })
 }

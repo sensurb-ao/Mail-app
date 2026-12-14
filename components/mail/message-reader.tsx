@@ -1,7 +1,8 @@
-import { Archive, ArrowLeft, Forward, Inbox, Mail, Paperclip, Reply, ShieldAlert, Star, Trash2 } from "lucide-react"
+import { Archive, ArrowLeft, Filter, Forward, Inbox, Mail, Paperclip, Reply, RotateCcw, ShieldAlert, Star, Trash2 } from "lucide-react"
 import type { Attachment, Composer, Email, Mailbox } from "./types"
 import { LocalTime } from "@/components/shared/local-time"
 import { sanitizeMailHtml } from "@/lib/mail-html"
+import { trashExpiryLabel } from "@/lib/mail-retention"
 
 function displayName(value: string) {
   const raw = (value || "").trim()
@@ -15,14 +16,19 @@ function displayName(value: string) {
   return raw
 }
 
-export function MessageReader({ selected, attachments, mailbox, displayBody, onBack, onMove, onToggleStar, onOpenComposer }: {
+export function MessageReader({ selected, attachments, mailbox, displayBody, isTrashed, onBack, onMove, onTrash, onRestore, onDeleteForever, onToggleStar, onFilterByEmail, onOpenComposer }: {
   selected: Email | null
   attachments: Attachment[]
   mailbox: Mailbox
   displayBody: string
+  isTrashed: boolean
   onBack: () => void
-  onMove: (kind: "archive" | "spam" | "trash") => void
+  onMove: (kind: "archive" | "spam") => void
+  onTrash: (email: Email) => void
+  onRestore: (email: Email) => void
+  onDeleteForever: (email: Email) => void
   onToggleStar: (email: Email) => void
+  onFilterByEmail: (address: string, scope: "from" | "to") => void
   onOpenComposer: (initial?: Composer) => void
 }) {
   if (!selected) {
@@ -48,12 +54,39 @@ export function MessageReader({ selected, attachments, mailbox, displayBody, onB
       <div className="mail-detail-toolbar">
         <button type="button" className="mail-back" onClick={onBack}><ArrowLeft aria-hidden="true" /> Voltar</button>
         <div className="mail-detail-actions">
-          <button type="button" className="mail-action" aria-label="Arquivar mensagem" title="Arquivar" onClick={() => onMove("archive")}><Archive aria-hidden="true" /></button>
-          <button type="button" className="mail-action" aria-label="Marcar como spam" title="Marcar como spam" onClick={() => onMove("spam")}><ShieldAlert aria-hidden="true" /></button>
-          <button type="button" className="mail-action danger" aria-label="Mover para o lixo" title="Mover para o lixo" onClick={() => onMove("trash")}><Trash2 aria-hidden="true" /></button>
+          <button
+            type="button"
+            className="mail-action"
+            aria-label="Filtrar por este e-mail"
+            title="Filtrar por este e-mail"
+            onClick={() => onFilterByEmail(selected.direction === "outgoing" ? (selected.recipients?.[0] ?? mailbox.email) : selected.sender_email, selected.direction === "outgoing" ? "to" : "from")}
+          >
+            <Filter aria-hidden="true" />
+          </button>
+          {isTrashed ? (
+            <>
+              <button type="button" className="mail-action" aria-label="Restaurar mensagem" title="Restaurar" onClick={() => onRestore(selected)}><RotateCcw aria-hidden="true" /></button>
+              <button type="button" className="mail-action danger" aria-label="Eliminar definitivamente" title="Eliminar definitivamente" onClick={() => onDeleteForever(selected)}><Trash2 aria-hidden="true" /></button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="mail-action" aria-label="Arquivar mensagem" title="Arquivar" onClick={() => onMove("archive")}><Archive aria-hidden="true" /></button>
+              <button type="button" className="mail-action" aria-label="Marcar como spam" title="Marcar como spam" onClick={() => onMove("spam")}><ShieldAlert aria-hidden="true" /></button>
+              <button type="button" className="mail-action danger" aria-label="Mover para o lixo" title="Mover para o lixo" onClick={() => onTrash(selected)}><Trash2 aria-hidden="true" /></button>
+            </>
+          )}
           <button type="button" className={`mail-action ${selected.is_starred ? "starred" : ""}`} aria-label={selected.is_starred ? "Remover estrela" : "Destacar mensagem"} title={selected.is_starred ? "Remover estrela" : "Destacar"} onClick={() => onToggleStar(selected)}><Star aria-hidden="true" fill={selected.is_starred ? "currentColor" : "none"} /></button>
         </div>
       </div>
+
+      {isTrashed && (
+        <p className="mail-trash-note">
+          <Trash2 aria-hidden="true" />
+          {trashExpiryLabel(selected.deleted_at)
+            ? `No lixo — ${trashExpiryLabel(selected.deleted_at)}. Depois de 30 dias é eliminada automaticamente.`
+            : "No lixo — é eliminada automaticamente após 30 dias."}
+        </p>
+      )}
 
       <div className="mail-detail-title">
         <h2>{selected.subject || "(sem assunto)"}</h2>

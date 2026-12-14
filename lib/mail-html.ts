@@ -14,7 +14,11 @@ export function stripHtml(value: string) {
     .trim()
 }
 
-export function sanitizeMailHtml(value: string) {
+type SanitizeOptions = { signature?: boolean }
+
+const SIZE_WIDTHS: Record<string, number> = { sm: 72, md: 120, lg: 180, xl: 520 }
+
+export function sanitizeMailHtml(value: string, options: SanitizeOptions = {}) {
   if (!value.trim()) return ""
   return value
     .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
@@ -26,12 +30,19 @@ export function sanitizeMailHtml(value: string) {
     .replace(/<img\b([^>]*)>/gi, (_match, attrs: string) => {
       const src = attrs.match(/\bsrc\s*=\s*(['"])(.*?)\1/i)?.[2] || ""
       if (!/^(https?:\/\/|data:image\/)/i.test(src)) return ""
-      const size = attrs.match(/\bdata-size\s*=\s*(['"])(sm|md|lg)\1/i)?.[2] || "md"
-      const width = size === "sm" ? 72 : size === "lg" ? 180 : 120
+      const size = attrs.match(/\bdata-size\s*=\s*(['"])(sm|md|lg|xl)\1/i)?.[2] || "md"
+      const baseWidth = SIZE_WIDTHS[size] ?? 120
       const widthAttr = attrs.match(/\b(?:width|data-width)\s*=\s*(['"])(\d+)\1/i)?.[2]
-      const finalWidth = widthAttr ? Math.min(240, Math.max(48, Number(widthAttr))) : width
+      const finalWidth = widthAttr ? Math.min(640, Math.max(48, Number(widthAttr))) : baseWidth
       const safeSrc = src.replace(/"/g, "&quot;")
-      return `<img src="${safeSrc}" alt="" data-size="${size}" width="${finalWidth}" style="width:${finalWidth}px;max-width:${finalWidth}px;height:auto;border:0;display:inline-block;vertical-align:middle;" />`
+      // Signature images are cards/banners: they occupy their own line and the
+      // text starts below them. The marker survives re-sanitization on send.
+      const signatureLayout = options.signature || /\bdata-signature\b/i.test(attrs)
+      const layout = signatureLayout
+        ? "display:block;margin:0 0 8px;"
+        : "display:inline-block;vertical-align:middle;"
+      const marker = signatureLayout ? ' data-signature="1"' : ""
+      return `<img src="${safeSrc}" alt=""${marker} data-size="${size}" width="${finalWidth}" style="width:${finalWidth}px;max-width:100%;height:auto;border:0;${layout}" />`
     })
     .trim()
 }

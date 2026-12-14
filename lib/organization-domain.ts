@@ -2,6 +2,7 @@ import "server-only"
 
 import { Resend } from "resend"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { getPlatformDefaultDomain, normalizeDomain } from "@/lib/platform-settings"
 
 type DnsRecord = { record?: string; type?: string; status?: string; name?: string; value?: string }
 type VerificationState = "verified" | "failed" | "pending"
@@ -30,8 +31,8 @@ function recordState(records: DnsRecord[], predicate: (record: DnsRecord) => boo
   return toState(records.find(predicate)?.status)
 }
 
-export function getPlatformDomainName() {
-  return process.env.RESEND_EMAIL_DOMAIN?.trim().toLowerCase() || null
+export async function getPlatformDomainName() {
+  return (await getPlatformDefaultDomain()) ?? normalizeDomain(process.env.RESEND_EMAIL_DOMAIN)
 }
 
 function isReady(row: { status: string; mx_status: string }) {
@@ -39,22 +40,26 @@ function isReady(row: { status: string; mx_status: string }) {
 }
 
 /**
- * Every organization sends and receives on the platform domain configured in
- * RESEND_EMAIL_DOMAIN. The domain is verified once in the Resend account, so
- * administrators never add domains or manage DNS themselves.
+ * Organizations use the platform default domain (configurable by super admin).
+ * The domain is verified in the Resend account; DNS is managed outside the app.
  */
 export async function ensureOrganizationDomain(organizationId: string, options: { refresh?: boolean } = {}): Promise<OrganizationDomainResult> {
-  const name = getPlatformDomainName()
-  if (!name || !process.env.RESEND_API_KEY) return { ok: false, error: "O domínio de e-mail da plataforma não está configurado.", status: 503 }
+  const defaultName = await getPlatformDomainName()
+  if (!process.env.RESEND_API_KEY) return { ok: false, error: "O domínio de e-mail da plataforma não está configurado.", status: 503 }
 
   const admin = createAdminClient()
-  const { data: existing, error: existingError } = await admin
+  const { data: orgDomains, error: existingError } = await admin
     .from("organization_domains")
     .select(DOMAIN_COLUMNS)
     .eq("organization_id", organizationId)
-    .ilike("domain", name)
-    .maybeSingle()
+    .order("created_at", { ascending: false })
   if (existingError) return { ok: false, error: "Não foi possível carregar o domínio da organização.", status: 500 }
+
+  const preferred = (orgDomains ?? []).find((row) => normalizeDomain((row as any).domain) === defaultName) ?? (orgDomains ?? [])[0] ?? null
+  const name = normalizeDomain((preferred as any)?.domain) ?? defaultName
+  if (!name) return { ok: false, error: "O domínio de e-mail da plataforma não está configurado.", status: 503 }
+
+  const existing = ((orgDomains ?? []).find((row) => normalizeDomain((row as any).domain) === name) ?? null) as any
   if (existing && isReady(existing) && !options.refresh) return { ok: true, domain: existing as OrganizationDomain }
 
   const resend = new Resend(process.env.RESEND_API_KEY)
@@ -62,7 +67,7 @@ export async function ensureOrganizationDomain(organizationId: string, options: 
   if (listed.error || !listed.data) return { ok: false, error: "Não foi possível consultar os domínios no Resend.", status: 502 }
   const candidates = listed.data.data.filter((domain) => domain.name.toLowerCase() === name)
   const match = candidates.find((domain) => domain.status === "verified") ?? candidates[0]
-  if (!match) return { ok: false, error: `O domínio ${name} não existe na conta Resend configurada.`, status: 503 }
+  if (!match) return { ok: false, error: `O domínio ${name} não existe na conta Resend configurada. Adicione-o na área de Super Admin.`, status: 503 }
 
   const detail = await resend.domains.get(match.id)
   if (detail.error || !detail.data) return { ok: false, error: "Não foi possível obter o estado do domínio no Resend.", status: 502 }
@@ -86,7 +91,7 @@ export async function ensureOrganizationDomain(organizationId: string, options: 
     return {
       ok: false,
       error: conflict
-        ? "O domínio da plataforma já está ligado a outra organização. Aplique a migração 20261211150000_shared_platform_domain.sql no Supabase."
+        ? "O domínio já está ligado a outra organização. Aplique a migração 20261211150000_shared_platform_domain.sql no Supabase."
         : "Não foi possível guardar o domínio da organização.",
       status: conflict ? 409 : 500,
     }

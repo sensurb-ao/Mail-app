@@ -12,10 +12,11 @@ const folderIcons: Record<string, typeof Inbox> = {
   trash: Trash2,
 }
 
-export function MailNavigation({ folders, activeFolder, unreadCount, onFolderChange }: {
+export function MailNavigation({ folders, activeFolder, unreadCount, trashCount, onFolderChange }: {
   folders: Folder[]
   activeFolder: string
   unreadCount: number
+  trashCount: number
   onFolderChange: (folderId: string) => void
 }) {
   return (
@@ -23,11 +24,12 @@ export function MailNavigation({ folders, activeFolder, unreadCount, onFolderCha
       <p className="sidebar-label">PASTAS</p>
       {folders.map((folder) => {
         const Icon = folderIcons[folder.kind] ?? Inbox
+        const count = folder.kind === "inbox" ? unreadCount : folder.kind === "trash" ? trashCount : 0
         return (
           <button key={folder.id} type="button" className={`platform-nav-item ${activeFolder === folder.id ? "active" : ""}`} aria-current={activeFolder === folder.id ? "page" : undefined} onClick={() => onFolderChange(folder.id)}>
             <Icon aria-hidden="true" />
             <span>{folderLabel(folder)}</span>
-            {folder.kind === "inbox" && !!unreadCount && <span className="folder-count">{unreadCount}</span>}
+            {!!count && <span className="folder-count">{count}</span>}
           </button>
         )
       })}

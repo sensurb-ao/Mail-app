@@ -1,16 +1,17 @@
 import "server-only"
 import { Resend } from "resend"
 import { absoluteAppUrl, getPublicAppUrl } from "@/lib/app-url"
+import { getPlatformDefaultDomain, normalizeDomain } from "@/lib/platform-settings"
 
-function sendingDomain() {
-  return (process.env.RESEND_EMAIL_DOMAIN || "pinpoint.co.ao").trim().toLowerCase()
+async function sendingDomain() {
+  return (await getPlatformDefaultDomain()) ?? normalizeDomain(process.env.RESEND_EMAIL_DOMAIN) ?? "pinpoint.co.ao"
 }
 
-/** System mail From: mail@<RESEND_EMAIL_DOMAIN> (default mail@pinpoint.co.ao). */
-export function getSystemMailFrom() {
+/** System mail From: mail@<default domain>. */
+export async function getSystemMailFrom() {
   const configured = process.env.RESEND_SYSTEM_FROM?.trim()
   if (configured) return configured
-  return `PinPoint Correio <mail@${sendingDomain()}>`
+  return `PinPoint Correio <mail@${await sendingDomain()}>`
 }
 
 function escapeHtml(value: string) {
@@ -97,7 +98,7 @@ export async function sendInvitationEmail(payload: InvitePayload) {
 
   const resend = new Resend(process.env.RESEND_API_KEY)
   const templateId = process.env.RESEND_INVITE_TEMPLATE_ID?.trim()
-  const from = getSystemMailFrom()
+  const from = await getSystemMailFrom()
 
   if (templateId) {
     const sent = await resend.emails.send({
@@ -145,7 +146,7 @@ export async function sendPasswordResetEmail(options: {
   if (!process.env.RESEND_API_KEY) return { ok: false as const, error: "Resend não está configurado." }
 
   const resend = new Resend(process.env.RESEND_API_KEY)
-  const from = getSystemMailFrom()
+  const from = await getSystemMailFrom()
   const subject = "Reposição da palavra-passe — PinPoint Correio"
   const text = `Olá ${options.fullName},\n\nUse esta ligação segura para definir uma nova palavra-passe:\n\n${options.actionLink}\n\nSe não pediu esta reposição, ignore este e-mail.`
   const html = brandedEmailHtml({

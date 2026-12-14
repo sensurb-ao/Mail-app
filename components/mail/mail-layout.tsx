@@ -5,11 +5,12 @@ import type { Folder, InboxIdentity } from "./types"
 import { MailHeader } from "./mail-header"
 import { MailSidebar } from "./mail-sidebar"
 
-export function MailLayout({ identity, folders, activeFolder, unreadCount, selected, query, syncing, onQueryChange, onSync, onOpenSettings, onSignOut, onCompose, onFolderChange, children }: {
+export function MailLayout({ identity, folders, activeFolder, unreadCount, trashCount, selected, query, syncing, onQueryChange, onSync, onOpenSettings, onSignOut, onCompose, onFolderChange, children }: {
   identity: InboxIdentity
   folders: Folder[]
   activeFolder: string
   unreadCount: number
+  trashCount: number
   selected: boolean
   query: string
   syncing: boolean
@@ -40,6 +41,7 @@ export function MailLayout({ identity, folders, activeFolder, unreadCount, selec
           folders={folders}
           activeFolder={activeFolder}
           unreadCount={unreadCount}
+          trashCount={trashCount}
           onCompose={onCompose}
           onFolderChange={onFolderChange}
         />
