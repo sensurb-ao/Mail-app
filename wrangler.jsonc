@@ -1,7 +1,7 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"main": ".open-next/worker.js",
-	"name": "mail-system",
+	"name": "mail-system-sensurb",
 	"compatibility_date": "2026-12-08",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 	"assets": {
@@ -12,7 +12,7 @@
 		{
 			// Must match the worker name
 			"binding": "WORKER_SELF_REFERENCE",
-			"service": "mail-system"
+			"service": "mail-system-sensurb"
 		}
 	],
 	"observability": {
@@ -21,12 +21,12 @@
 	// Public values only — required at Worker runtime and for OpenNext env bridging.
 	// Secrets (SUPABASE_SECRET_KEY, RESEND_API_KEY, …) must be set with `wrangler secret put`.
 	"vars": {
-		"NEXT_PUBLIC_SUPABASE_URL": "https://jtnjropejluwhnnqzzkn.supabase.co",
-		"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_l4lVrpD9EIRrlngWAiE7Xw_xFWoRFpX",
-		"SUPABASE_URL": "https://jtnjropejluwhnnqzzkn.supabase.co",
-		"NEXT_PUBLIC_APP_URL": "https://email.pinpoint.co.ao",
-		"APP_URL": "https://email.pinpoint.co.ao",
-		"RESEND_EMAIL_DOMAIN": "pinpoint.co.ao",
+		"NEXT_PUBLIC_SUPABASE_URL": "https://yiuohsddtoitfhklnhix.supabase.co",
+		"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_fci1uSelQLgIzdaKoEBy4w_RR8cT-0d",
+		"SUPABASE_URL": "https://yiuohsddtoitfhklnhix.supabase.co",
+		"NEXT_PUBLIC_APP_URL": "https://email.sensurb.it.ao",
+		"APP_URL": "https://email.sensurb.it.ao",
+		"RESEND_EMAIL_DOMAIN": "sensurb.it.ao",
 		"NEXT_PUBLIC_APP_ENV": "production"
 	}
 }

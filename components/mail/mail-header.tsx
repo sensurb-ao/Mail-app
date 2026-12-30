@@ -52,8 +52,8 @@ export function MailHeader({ identity, query, syncing, onQueryChange, onSync, on
         <button type="button" className="mail-topbar-icon" onClick={onToggleSidebar} aria-label="Mostrar ou ocultar pastas" title="Pastas">
           <Menu aria-hidden="true" />
         </button>
-        <a className="mail-logo" href="/mail" aria-label="PinPoint Correio">
-          <img src="/brand/pinpoint-simbolo-jade.svg" alt="" width={22} height={30} />
+        <a className="mail-logo" href="/mail" aria-label="Sensurb Correio">
+          <img src="/brand/sensurb-symbol.png" alt="" width={22} height={30} />
           <span>Correio</span>
         </a>
       </div>

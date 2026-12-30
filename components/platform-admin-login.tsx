@@ -40,7 +40,7 @@ export function PlatformAdminLogin() {
         <div className="auth-field">
           <label htmlFor="platform-login-email">Email</label>
           <div className="auth-input">
-            <input id="platform-login-email" type="email" autoComplete="username" placeholder="admin@pinpoint.co.ao" value={email} onChange={(event) => setEmail(event.target.value)} required />
+            <input id="platform-login-email" type="email" autoComplete="username" placeholder="admin@sensurb.it.ao" value={email} onChange={(event) => setEmail(event.target.value)} required />
             <AtSign aria-hidden="true" />
           </div>
         </div>

@@ -4,6 +4,6 @@
  * omit dashboard env vars, so these keep the client bootable.
  * Secrets must NEVER live here.
  */
-export const PUBLIC_SUPABASE_URL = "https://jtnjropejluwhnnqzzkn.supabase.co"
-export const PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_l4lVrpD9EIRrlngWAiE7Xw_xFWoRFpX"
-export const PUBLIC_APP_URL = "https://email.pinpoint.co.ao"
+export const PUBLIC_SUPABASE_URL = "https://yiuohsddtoitfhklnhix.supabase.co"
+export const PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_fci1uSelQLgIzdaKoEBy4w_RR8cT-0d"
+export const PUBLIC_APP_URL = "https://email.sensurb.it.ao"

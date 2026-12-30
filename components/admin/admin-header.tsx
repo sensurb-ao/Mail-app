@@ -5,8 +5,8 @@ export function AdminHeader({ identity, onSignOut }: { identity: AdminIdentity; 
   return (
     <header className="platform-topbar">
       <div className="platform-brand">
-        <img className="brand-symbol" src="/brand/pinpoint-simbolo-jade.svg" alt="PinPoint" width={19} height={26} />
-        <span className="brand-wordmark">PinPoint</span>
+        <img className="brand-symbol" src="/brand/sensurb-symbol.png" alt="Sensurb" width={19} height={26} />
+        <span className="brand-wordmark">Sensurb</span>
         <span className="brand-module">Administração</span>
       </div>
       <div className="org-switcher"><span className="org-dot" aria-hidden="true" />{identity.organizationName}</div>

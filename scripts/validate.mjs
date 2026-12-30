@@ -50,7 +50,7 @@ function walk(dir, out = []) {
   return out
 }
 
-console.log("PinPoint Correio — validação automática\n")
+console.log("Sensurb Correio — validação automática\n")
 
 // 1) Ficheiros críticos
 const requiredFiles = [

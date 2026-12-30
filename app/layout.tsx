@@ -2,15 +2,15 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: "PinPoint — Correio seguro para organizações",
+  title: "Sensurb — Correio seguro para organizações",
   description: "Correio empresarial isolado por organização, com provisionamento de domínios, convites de equipa e caixas privadas.",
   icons: {
     icon: [
       { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
       { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/pinpoint-icon.png", sizes: "1024x1024", type: "image/png" },
+      { url: "/sensurb-icon.png", sizes: "1024x1024", type: "image/png" },
     ],
-    apple: [{ url: "/pinpoint-icon.png" }],
+    apple: [{ url: "/sensurb-icon.png" }],
     shortcut: ["/favicon-32.png"],
   },
 }

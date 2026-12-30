@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Mapa de acesso — PinPoint</title>
-<meta name="description" content="Todas as rotas de acesso do sistema PinPoint: páginas, autenticação e API." />
+<title>Mapa de acesso — Sensurb</title>
+<meta name="description" content="Todas as rotas de acesso do sistema Sensurb: páginas, autenticação e API." />
 <meta name="robots" content="noindex, nofollow" />
-<link rel="icon" href="./pinpoint-icon.png" />
+<link rel="icon" href="./sensurb-icon.png" />
 <style>
   :root {
-    --midnight: #0a1f35;
-    --petrol: #0e3447;
-    --jade: #2fa16e;
-    --mint: #32e6a0;
+    --midnight: #0d261a;
+    --petrol: #164429;
+    --jade: #2f854e;
+    --mint: #4bc97a;
     --canvas: #f4f8f7;
     --surface: #ffffff;
     --surface-soft: #f8fbfa;
@@ -24,14 +24,14 @@
     --danger: #c44b55;
     --warning: #b07a1f;
     --radius: 16px;
-    --shadow: 0 1px 2px rgba(10, 31, 53, .04), 0 18px 48px rgba(10, 31, 53, .06);
+    --shadow: 0 1px 2px rgba(13, 38, 26, .04), 0 18px 48px rgba(13, 38, 26, .06);
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
     margin: 0;
     background:
-      radial-gradient(ellipse 60% 30% at 50% -10%, rgba(47, 161, 110, .10), transparent 60%),
+      radial-gradient(ellipse 60% 30% at 50% -10%, rgba(47, 133, 78, .10), transparent 60%),
       var(--canvas);
     color: var(--ink);
     font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -52,10 +52,10 @@
     padding: 30px 32px 28px;
     border-radius: 22px;
     background:
-      radial-gradient(120% 90% at 95% -20%, rgba(50, 230, 160, .22), transparent 55%),
-      linear-gradient(140deg, #142a3b 0%, #0a1f35 55%, #0a2836 100%);
+      radial-gradient(120% 90% at 95% -20%, rgba(75, 201, 122, .22), transparent 55%),
+      linear-gradient(140deg, #163d27 0%, #0d261a 55%, #0c2c1d 100%);
     color: #fff;
-    box-shadow: 0 28px 60px rgba(10, 31, 53, .18);
+    box-shadow: 0 28px 60px rgba(13, 38, 26, .18);
   }
   .hero::after {
     content: "";
@@ -65,8 +65,8 @@
     width: 320px;
     height: 320px;
     border-radius: 50%;
-    border: 1px solid rgba(50, 230, 160, .16);
-    box-shadow: 0 0 0 40px rgba(50, 230, 160, .04), 0 0 0 90px rgba(50, 230, 160, .03);
+    border: 1px solid rgba(75, 201, 122, .16);
+    box-shadow: 0 0 0 40px rgba(75, 201, 122, .04), 0 0 0 90px rgba(75, 201, 122, .03);
     pointer-events: none;
   }
   .hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; justify-content: space-between; }
@@ -87,7 +87,7 @@
     font-weight: 600;
     backdrop-filter: blur(6px);
   }
-  .env-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px rgba(50, 230, 160, .8); }
+  .env-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 10px rgba(75, 201, 122, .8); }
   .hero h1 { position: relative; z-index: 1; margin: 26px 0 8px; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -1.2px; font-weight: 750; }
   .hero p { position: relative; z-index: 1; max-width: 660px; margin: 0; color: rgba(255, 255, 255, .72); font-size: 14.5px; line-height: 1.65; }
   .hero-meta { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .14); color: rgba(255, 255, 255, .62); font-size: 12.5px; }
@@ -117,10 +117,10 @@
     gap: 12px;
     margin-bottom: 24px;
     padding: 10px;
-    border: 1px solid rgba(14, 52, 71, .08);
+    border: 1px solid rgba(22, 68, 41, .08);
     border-radius: 15px;
     background: rgba(255, 255, 255, .88);
-    box-shadow: 0 8px 28px rgba(10, 31, 53, .06);
+    box-shadow: 0 8px 28px rgba(13, 38, 26, .06);
     backdrop-filter: blur(12px);
   }
   .search {
@@ -131,7 +131,7 @@
     background: #f8fbfa; color: var(--muted);
     transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
   }
-  .search:focus-within { background: #fff; border-color: rgba(47, 161, 110, .55); box-shadow: 0 0 0 4px rgba(47, 161, 110, .10); }
+  .search:focus-within { background: #fff; border-color: rgba(47, 133, 78, .55); box-shadow: 0 0 0 4px rgba(47, 133, 78, .10); }
   .search svg { width: 17px; height: 17px; flex: 0 0 auto; }
   .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13.5px; }
   .search kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--muted); font-size: 10.5px; font-family: inherit; }
@@ -152,20 +152,20 @@
   .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; margin-bottom: 12px; padding: 0 4px; }
   .section-head h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
   .section-head p { margin: 0; color: var(--muted); font-size: 12.5px; }
-  .section-count { margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #e9f6f1; color: #1f7f5c; font-size: 11px; font-weight: 700; }
+  .section-count { margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #e9f6f1; color: #236b3e; font-size: 11px; font-weight: 700; }
   .routes { display: grid; gap: 8px; }
   .route {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px 20px;
     padding: 15px 16px 14px;
-    border: 1px solid rgba(14, 52, 71, .08);
+    border: 1px solid rgba(22, 68, 41, .08);
     border-radius: 13px;
     background: var(--surface);
-    box-shadow: 0 1px 2px rgba(10, 31, 53, .03);
+    box-shadow: 0 1px 2px rgba(13, 38, 26, .03);
     transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
   }
-  .route:hover { border-color: rgba(47, 161, 110, .35); box-shadow: 0 10px 26px rgba(10, 31, 53, .07); transform: translateY(-1px); }
+  .route:hover { border-color: rgba(47, 133, 78, .35); box-shadow: 0 10px 26px rgba(13, 38, 26, .07); transform: translateY(-1px); }
   .route-main { min-width: 0; }
   .route-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .method {
@@ -176,7 +176,7 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 10px; font-weight: 700; letter-spacing: .04em;
   }
-  .method.get { background: #e7f5ef; color: #1f7f5c; }
+  .method.get { background: #e7f5ef; color: #236b3e; }
   .method.post { background: #e9f1fb; color: #2c5f97; }
   .method.patch { background: #fdf3e3; color: #8a6122; }
   .method.delete { background: #fbebed; color: #a93f49; }
@@ -230,7 +230,7 @@
     line-height: 1.6;
   }
   .hint svg { width: 16px; height: 16px; flex: 0 0 auto; margin-top: 1px; color: var(--jade); }
-  .hint code { padding: 1px 5px; border-radius: 4px; background: rgba(47, 161, 110, .10); font-size: 12px; }
+  .hint code { padding: 1px 5px; border-radius: 4px; background: rgba(47, 133, 78, .10); font-size: 12px; }
 
   .empty {
     display: none;
@@ -261,7 +261,7 @@
     border-radius: 10px;
     background: var(--midnight); color: #fff;
     font-size: 12.5px; font-weight: 500;
-    box-shadow: 0 16px 40px rgba(10, 31, 53, .28);
+    box-shadow: 0 16px 40px rgba(13, 38, 26, .28);
     opacity: 0; transform: translate(-50%, 10px);
     transition: opacity .18s ease, transform .18s ease;
     pointer-events: none;
@@ -298,14 +298,14 @@
   <header class="hero">
     <div class="hero-top">
       <div class="brand">
-        <img src="./brand/pinpoint-simbolo-menta.svg" alt="" width="23" height="31" />
-        <span>PinPoint</span>
+        <img src="./brand/sensurb-symbol-mint.png" alt="" width="23" height="31" />
+        <span>Sensurb</span>
       </div>
       <span class="env-chip"><span class="dot"></span><span id="env-label">Ambiente</span></span>
     </div>
 
     <h1>Mapa de acesso</h1>
-    <p>Todas as rotas do sistema PinPoint num único lugar. Abra as páginas, copie os endereços ou consulte os endpoints da API e as permissões exigidas.</p>
+    <p>Todas as rotas do sistema Sensurb num único lugar. Abra as páginas, copie os endereços ou consulte os endpoints da API e as permissões exigidas.</p>
 
     <div class="hero-meta">
       <span>Base: <code id="origin-label">—</code></span>
@@ -749,7 +749,7 @@
   </div>
 
   <footer>
-    <span>PinPoint · Mapa de acesso interno · <span id="year">2026</span></span>
+    <span>Sensurb · Mapa de acesso interno · <span id="year">2026</span></span>
     <span><a href="./">Início de sessão</a> · <a href="./rotas.html">Atualizar esta página</a></span>
   </footer>
 </div>
@@ -853,7 +853,7 @@
   var copyAll = document.getElementById("copy-all");
   if (copyAll) {
     copyAll.addEventListener("click", function () {
-      var lines = ["PinPoint — Mapa de acesso", "Base: " + origin, ""];
+      var lines = ["Sensurb — Mapa de acesso", "Base: " + origin, ""];
       Array.prototype.forEach.call(document.querySelectorAll("#paginas .route, #api .route"), function (route) {
         var node = route.querySelector("[data-path]");
         if (!node) return;

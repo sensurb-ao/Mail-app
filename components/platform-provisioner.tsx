@@ -267,8 +267,8 @@ export function PlatformProvisioner({
       <a className="skip-link" href="#main-content">Ir para o conteúdo principal</a>
       <header className="platform-topbar">
         <div className="platform-brand">
-          <img className="brand-symbol" src="/brand/pinpoint-simbolo-jade.svg" alt="PinPoint" width={19} height={26} />
-          <span className="brand-wordmark">PinPoint</span>
+          <img className="brand-symbol" src="/brand/sensurb-symbol.png" alt="Sensurb" width={19} height={26} />
+          <span className="brand-wordmark">Sensurb</span>
           <span className="brand-module">Plataforma</span>
         </div>
         <div className="platform-user">
@@ -493,7 +493,7 @@ export function PlatformProvisioner({
         {open && (
           <form className="drawer-form" onSubmit={submit}>
             <div className="drawer-body">
-              <label className="field">Nome da organização<input name="organizationName" placeholder="Ex.: Pinpoint Angola" minLength={2} maxLength={120} autoFocus required /></label>
+              <label className="field">Nome da organização<input name="organizationName" placeholder="Ex.: Sensurb Angola" minLength={2} maxLength={120} autoFocus required /></label>
               <label className="field">Nome do administrador<input name="fullName" placeholder="Nome completo" minLength={2} maxLength={120} required /></label>
               <label className="field">E-mail pessoal do administrador
                 <input name="personalEmail" type="email" placeholder="nome@exemplo.com" autoComplete="off" required />

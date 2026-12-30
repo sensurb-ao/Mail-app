@@ -35,7 +35,7 @@ export function LoginScreen() {
     if (mode === "forgot") {
       const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "")
       const origin = configured
-        || (process.env.NODE_ENV === "production" ? "https://email.pinpoint.co.ao" : window.location.origin)
+        || (process.env.NODE_ENV === "production" ? "https://email.sensurb.it.ao" : window.location.origin)
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: new URL("/auth/callback?next=/auth/reset-password", origin).toString(),
       })
@@ -73,7 +73,7 @@ export function LoginScreen() {
     <AuthShell>
       <AuthLockup />
 
-      <p className="auth-eyebrow">{mode === "forgot" ? "Recuperação de acesso" : "Portal PinPoint"}</p>
+      <p className="auth-eyebrow">{mode === "forgot" ? "Recuperação de acesso" : "Portal Sensurb"}</p>
       <h1 className="auth-heading">
         {mode === "forgot" ? "Recuperar palavra-passe" : "Bem-vindo de volta"}
       </h1>

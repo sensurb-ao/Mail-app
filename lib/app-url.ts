@@ -13,7 +13,7 @@ export function isProductionRuntime() {
   )
 }
 
-/** Public origin used in invite / recovery links. Production always prefers email.pinpoint.co.ao. */
+/** Public origin used in invite / recovery links. Production always prefers email.sensurb.it.ao. */
 export function getPublicAppUrl(request?: Request) {
   const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL
   if (configured?.trim()) return trimOrigin(configured.trim())
