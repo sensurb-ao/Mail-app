@@ -83,8 +83,8 @@ export function MessageReader({ selected, attachments, mailbox, displayBody, isT
         <p className="mail-trash-note">
           <Trash2 aria-hidden="true" />
           {trashExpiryLabel(selected.deleted_at)
-            ? `No lixo — ${trashExpiryLabel(selected.deleted_at)}. Depois de 30 dias é eliminada automaticamente.`
-            : "No lixo — é eliminada automaticamente após 30 dias."}
+            ? `No lixo: ${trashExpiryLabel(selected.deleted_at)}. Depois de 30 dias é eliminada automaticamente.`
+            : "No lixo: é eliminada automaticamente após 30 dias."}
         </p>
       )}
 

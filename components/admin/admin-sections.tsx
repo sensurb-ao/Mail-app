@@ -45,10 +45,10 @@ function ActivityRows({ items }: { items: AdminOverview["activity"] }) {
 
 export function OverviewSection({ data, identity, onNavigate, onOpen }: { data: AdminOverview; identity: AdminIdentity; onNavigate: Navigate; onOpen: OpenDrawer }) {
   const attention = getAdminAttention({ domain: data.domain, mailboxes: data.mailboxes, members: data.members, invitations: data.invitations, inboundConfigured: identity.resendWebhookConfigured })
-  const domainLabel = data.domain?.domain ?? data.domainName ?? "—"
+  const domainLabel = data.domain?.domain ?? data.domainName ?? "-"
   const users = data.members.filter((member) => member.role === "user")
   const steps = [
-    { id: "domain", done: data.domain?.status === "verified", title: "Domínio de e-mail pronto", text: `Os endereços usam @${domainLabel}. O domínio é gerido pela plataforma — não precisa de configurar DNS.` },
+    { id: "domain", done: data.domain?.status === "verified", title: "Domínio de e-mail pronto", text: `Os endereços usam @${domainLabel}. O domínio é gerido pela plataforma, não precisa de configurar DNS.` },
     { id: "mailbox", done: data.mailboxes.length > 0, title: "Criar o primeiro endereço", text: "Pode criar já ao convidar uma pessoa, ou antes, para equipas como geral@ ou vendas@.", action: { label: "Criar endereço", onClick: () => onOpen({ kind: "mailbox" }) } },
     { id: "invite", done: data.invitations.length > 0 || users.length > 0, title: "Convidar a primeira pessoa", text: "A pessoa recebe um convite no e-mail pessoal e define a palavra-passe.", action: { label: "Convidar pessoa", onClick: () => onOpen({ kind: "invite" }) } },
     { id: "active", done: users.some((member) => member.status === "active"), title: "Primeira caixa activa", text: "Fica concluído automaticamente quando alguém aceita o convite." },
@@ -158,7 +158,7 @@ export function PeopleSection({ data, identity, busy, onOpen, onRevoke }: { data
           {invitations.map((invitation) => (
             <div className="table-row" role="row" key={invitation.id}>
               <span className="cell-person" data-label="Pessoa"><span className="user-avatar small-avatar muted-avatar">{initials(invitation.full_name)}</span><span className="cell-primary">{invitation.full_name}<small>{invitation.personal_email}</small></span></span>
-              <span data-label="Endereço">{invitation.mailbox_id ? mailboxById.get(invitation.mailbox_id)?.email ?? "—" : "—"}</span>
+              <span data-label="Endereço">{invitation.mailbox_id ? mailboxById.get(invitation.mailbox_id)?.email ?? "-" : "-"}</span>
               <span data-label="Função"><span className="role-chip">{roleLabel(invitation.role)}</span></span>
               <span data-label="Estado"><span className="state-pill invited"><Clock aria-hidden="true" />{statusLabel("invited")}</span><small>expira <LocalTime value={invitation.expires_at} format="date" /></small></span>
               <span className="row-actions cell-right"><button type="button" className="link-action danger" disabled={busy} onClick={() => onRevoke(invitation.id, invitation.full_name)}>Cancelar convite</button></span>
@@ -181,7 +181,7 @@ export function PeopleSection({ data, identity, busy, onOpen, onRevoke }: { data
                 }}
               >
                 <span className="cell-person" data-label="Pessoa"><span className="user-avatar small-avatar">{initials(member.full_name)}</span><span className="cell-primary">{member.full_name}{member.user_id === identity.userId && <em className="you-tag">você</em>}<small>{member.personal_email}</small></span></span>
-                <span data-label="Endereço">{mailbox?.email ?? "—"}</span>
+                <span data-label="Endereço">{mailbox?.email ?? "-"}</span>
                 <span data-label="Função"><span className="role-chip">{roleLabel(member.role)}</span></span>
                 <span data-label="Estado"><span className={`state-pill ${member.status}`}>{statusLabel(member.status)}</span></span>
                 <span className="row-actions cell-right"><button type="button" className="btn-small" onClick={(event) => { event.stopPropagation(); onOpen({ kind: "member", memberId: member.id }) }}>Gerir</button></span>

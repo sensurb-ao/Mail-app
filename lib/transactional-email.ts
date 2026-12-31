@@ -91,7 +91,7 @@ export async function sendInvitationEmail(payload: InvitePayload) {
       : ` e activar o endereço <strong>${escapeHtml(payload.mailboxEmail)}</strong>`
     : " como administrador(a) da organização"
 
-  const subject = `Convite para ${payload.organizationName} — Sensurb Correio`
+  const subject = `Convite para ${payload.organizationName} - Sensurb Correio`
   const greeting = `Olá ${payload.fullName},`
   const bodyHtml = `<p style="margin:0 0 12px;">Foi convidado(a) para <strong>${escapeHtml(payload.organizationName)}</strong>${mailboxLine}.</p><p style="margin:0;">Esta ligação é de uso único e expira em 72 horas.</p>`
   const text = `Olá ${payload.fullName},\n\nFoi convidado(a) para ${payload.organizationName}${payload.mailboxEmail ? ` e activar ${payload.mailboxEmail}` : ""}.\n\nAbra esta ligação (válida 72 horas):\n${inviteUrl}\n\nSe não esperava este convite, ignore este e-mail.`
@@ -147,7 +147,7 @@ export async function sendPasswordResetEmail(options: {
 
   const resend = new Resend(process.env.RESEND_API_KEY)
   const from = await getSystemMailFrom()
-  const subject = "Reposição da palavra-passe — Sensurb Correio"
+  const subject = "Reposição da palavra-passe - Sensurb Correio"
   const text = `Olá ${options.fullName},\n\nUse esta ligação segura para definir uma nova palavra-passe:\n\n${options.actionLink}\n\nSe não pediu esta reposição, ignore este e-mail.`
   const html = brandedEmailHtml({
     title: "Reposição de palavra-passe",

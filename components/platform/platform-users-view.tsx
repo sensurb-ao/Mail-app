@@ -195,7 +195,7 @@ export function PlatformUsersSection({
                         {mailboxes.length > 1 && <small>+{mailboxes.length - 1} endereço{mailboxes.length - 1 === 1 ? "" : "s"}</small>}
                       </span>
                     ) : (
-                      <span className="cell-muted">—</span>
+                      <span className="cell-muted">-</span>
                     )}
                   </span>
 
@@ -272,7 +272,7 @@ export function PlatformUsersSection({
                   </span>
                 </span>
                 <span data-label="Organização">{invitation.organizationName}</span>
-                <span data-label="Endereço reservado">{invitation.mailboxEmail ?? <span className="cell-muted">—</span>}</span>
+                <span data-label="Endereço reservado">{invitation.mailboxEmail ?? <span className="cell-muted">-</span>}</span>
                 <span data-label="Função"><span className="role-chip">{roleLabel(invitation.role)}</span></span>
                 <span data-label="Expira em">
                   <span className="state-pill invited"><Clock aria-hidden="true" /><LocalTime value={invitation.expiresAt} format="date" /></span>

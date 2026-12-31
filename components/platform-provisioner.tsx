@@ -342,7 +342,7 @@ export function PlatformProvisioner({
               </button>
               <button type="button" className="stat" onClick={() => { setOrganizationFilter("all"); setSection("Utilizadores") }}>
                 <span><Users aria-hidden="true" />Utilizadores</span>
-                <strong>{usersData ? usersData.summary.totalUsers : "—"}</strong>
+                <strong>{usersData ? usersData.summary.totalUsers : "-"}</strong>
                 <small>{superAdminCount} super admin{superAdminCount === 1 ? "" : "s"}</small>
               </button>
               <div className="stat">
@@ -352,7 +352,7 @@ export function PlatformProvisioner({
               </div>
               <button type="button" className="stat" onClick={() => { setOrganizationFilter("all"); setSection("Utilizadores") }}>
                 <span><Clock aria-hidden="true" />Convites pendentes</span>
-                <strong>{usersData ? usersData.summary.pendingInvitations : "—"}</strong>
+                <strong>{usersData ? usersData.summary.pendingInvitations : "-"}</strong>
                 <small>a aguardar activação</small>
               </button>
             </div>

@@ -308,7 +308,7 @@
     <p>Todas as rotas do sistema Sensurb num único lugar. Abra as páginas, copie os endereços ou consulte os endpoints da API e as permissões exigidas.</p>
 
     <div class="hero-meta">
-      <span>Base: <code id="origin-label">—</code></span>
+      <span>Base: <code id="origin-label">-</code></span>
       <span><strong id="pages-count">0</strong> páginas</span>
       <span><strong id="api-count">0</strong> endpoints de API</span>
       <span>Idioma: <strong>Português (pt-PT)</strong></span>
@@ -336,7 +336,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
       Copiar todas
     </button>
-    <span class="count-note" id="visible-count">—</span>
+    <span class="count-note" id="visible-count">-</span>
   </div>
 
   <div class="hint">
@@ -405,7 +405,7 @@
             <span class="path" data-path="/admin">/admin</span>
             <span class="badge admin">Administrador</span>
           </div>
-          <p>Administração da organização: pessoas, endereços, métricas, atividade e definições. Apenas metadados — o conteúdo das mensagens nunca é exposto. Sem sessão redireciona para <strong>/</strong>.</p>
+          <p>Administração da organização: pessoas, endereços, métricas, atividade e definições. Apenas metadados: o conteúdo das mensagens nunca é exposto. Sem sessão redireciona para <strong>/</strong>.</p>
         </div>
         <div class="route-actions">
           <a class="icon-btn" data-open href="/admin">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
@@ -853,7 +853,7 @@
   var copyAll = document.getElementById("copy-all");
   if (copyAll) {
     copyAll.addEventListener("click", function () {
-      var lines = ["Sensurb — Mapa de acesso", "Base: " + origin, ""];
+      var lines = ["Sensurb - Mapa de acesso", "Base: " + origin, ""];
       Array.prototype.forEach.call(document.querySelectorAll("#paginas .route, #api .route"), function (route) {
         var node = route.querySelector("[data-path]");
         if (!node) return;

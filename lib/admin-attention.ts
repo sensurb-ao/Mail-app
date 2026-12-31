@@ -15,7 +15,7 @@ export type AttentionItem = {
 
 /**
  * Derives the small set of conditions that genuinely need an administrator's
- * attention. It only uses metadata already present in the overview payload —
+ * attention. It only uses metadata already present in the overview payload,
  * never message content.
  */
 export function getAdminAttention(input: AdminAttentionInput): AttentionItem[] {

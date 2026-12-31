@@ -213,7 +213,7 @@ a { color: inherit; }
   backdrop-filter: blur(10px);
 }
 
-/* Mail header — Gmail-inspired clean bar -------------------------------- */
+/* Mail header - Gmail-inspired clean bar -------------------------------- */
 .mail-topbar {
   position: sticky;
   top: 0;
