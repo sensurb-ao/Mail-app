@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: "Sensurb — Correio seguro para organizações",
+  title: "Sensurb mail",
   description: "Correio empresarial isolado por organização, com provisionamento de domínios, convites de equipa e caixas privadas.",
   icons: {
     icon: [
